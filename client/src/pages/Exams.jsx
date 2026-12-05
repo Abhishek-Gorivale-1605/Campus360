@@ -29,6 +29,7 @@ function Exams() {
   const [subjects, setSubjects] = useState([]);
   const [studentProfile, setStudentProfile] = useState(null);
   const [editingExam, setEditingExam] = useState(null);
+  const [showForm, setShowForm] = useState(false);
   const [showHallTicket, setShowHallTicket] = useState(false);
 
   const [departmentFilter, setDepartmentFilter] = useState("");
@@ -64,7 +65,6 @@ function Exams() {
           setDepartmentFilter(studentRes.data.department || "");
           setSemesterFilter(String(studentRes.data.semester || ""));
         }
-        setSuccess(`Loaded ${examList.length} exam(s).`);
       } catch (err) {
         setError(getErrorMessage(err, "Failed to load exams."));
       } finally {
@@ -89,7 +89,8 @@ function Exams() {
           )
         );
         setEditingExam(null);
-        setSuccess("Exam updated successfully.");
+        setShowForm(false);
+        setSuccess("Exam saved.");
       } else {
         const response = await api.post("/exams", formValues);
         setExams((prev) =>
@@ -97,7 +98,8 @@ function Exams() {
             `${a.date} ${a.startTime}`.localeCompare(`${b.date} ${b.startTime}`)
           )
         );
-        setSuccess("Exam scheduled successfully.");
+        setShowForm(false);
+        setSuccess("Exam saved.");
       }
       return true;
     } catch (err) {
@@ -129,8 +131,9 @@ function Exams() {
 
       if (editingExam && editingExam._id === exam._id) {
         setEditingExam(null);
+        setShowForm(false);
       }
-      setSuccess("Exam deleted successfully.");
+      setSuccess("Exam deleted.");
     } catch (err) {
       setError(getErrorMessage(err, "Failed to delete exam."));
     } finally {
@@ -153,46 +156,79 @@ function Exams() {
   });
 
   return (
-    <div className="students-page">
-      <div className="page-header">
-        <h1>Exams</h1>
-        <p>Schedule examinations and view upcoming exam timetables.</p>
+    <div>
+      <div className="page-header no-print">
+        <div className="page-header-copy">
+          <h1>Examinations</h1>
+          <p>
+            {isAdmin
+              ? "Schedule examinations, manage timetables, and generate hall tickets."
+              : "View examination schedules and print your hall ticket."}
+          </p>
+        </div>
+        <div className="actions-cell">
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={() => setShowHallTicket((prev) => !prev)}
+          >
+            {showHallTicket ? "Hide hall ticket" : "Hall ticket"}
+          </button>
+          {isAdmin && !showForm && (
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => {
+                setEditingExam(null);
+                setShowForm(true);
+                setError("");
+              }}
+            >
+              + Schedule exam
+            </button>
+          )}
+        </div>
       </div>
 
-      {isLoading && <div className="alert alert-info">Loading exams...</div>}
-      {isSubmitting && (
-        <div className="alert alert-info">
-          {editingExam ? "Updating exam..." : "Scheduling exam..."}
-        </div>
+      {isLoading && (
+        <div className="alert alert-info">Loading examination timetable...</div>
       )}
-      {deletingId && <div className="alert alert-info">Deleting exam...</div>}
+      {isSubmitting && (
+        <div className="alert alert-info">Saving examination...</div>
+      )}
+      {deletingId && (
+        <div className="alert alert-info">Deleting examination...</div>
+      )}
       {error && <div className="alert alert-error">{error}</div>}
       {success && <div className="alert alert-success">{success}</div>}
 
-      {isAdmin && (
+      {isAdmin && showForm && (
         <div className={showHallTicket ? "no-print" : ""}>
           <ExamForm
             key={editingExam ? editingExam._id : "add"}
             subjects={subjects}
             initialData={editingExam}
             onSubmit={handleFormSubmit}
-            onCancel={() => setEditingExam(null)}
+            onCancel={() => {
+              setEditingExam(null);
+              setShowForm(false);
+            }}
             isSubmitting={isSubmitting}
           />
         </div>
       )}
 
       {showHallTicket && (
-        <section className="card printable-report">
+        <section className="sheet sheet-official printable-report">
           <div className="table-toolbar no-print">
-            <h2>Examination Hall Ticket</h2>
+            <h2>Examination hall ticket</h2>
             <div className="filter-controls">
               <button
                 type="button"
                 className="btn btn-primary"
                 onClick={() => window.print()}
               >
-                Print Hall Ticket
+                Print hall ticket
               </button>
               <button
                 type="button"
@@ -208,47 +244,52 @@ function Exams() {
             <h3>Campus360 — Examination Hall Ticket</h3>
             {studentProfile ? (
               <p className="muted-text" style={{ marginBottom: 0 }}>
-                <strong>{studentProfile.name}</strong> (Roll No:{" "}
-                {studentProfile.rollNo}) • {studentProfile.department}, Semester{" "}
+                <strong>{studentProfile.name}</strong> · Roll No:{" "}
+                {studentProfile.rollNo} · {studentProfile.department} · Semester{" "}
                 {studentProfile.semester}
               </p>
             ) : (
               <p className="muted-text" style={{ marginBottom: 0 }}>
-                Schedule for {departmentFilter || "All Departments"} •{" "}
+                Timetable for {departmentFilter || "All departments"} ·{" "}
                 {semesterFilter
                   ? `Semester ${semesterFilter}`
-                  : "All Semesters"}
+                  : "All semesters"}
               </p>
             )}
           </div>
 
           {filteredExams.length === 0 ? (
             <p className="empty-state">
-              No exams match the current Hall Ticket filter.
+              No exams match the current hall ticket filters. Adjust filters or
+              schedule an exam first.
             </p>
           ) : (
             <>
               <div className="table-wrapper">
-                <table className="student-table">
+                <table className="ledger-table">
                   <thead>
                     <tr>
-                      <th>Subject Code</th>
-                      <th>Subject Name</th>
-                      <th>Exam Title</th>
-                      <th>Date</th>
-                      <th>Start Time</th>
-                      <th>Duration</th>
+                      <th>Code</th>
+                      <th>Subject name</th>
+                      <th>Exam title</th>
+                      <th className="col-mono">Date</th>
+                      <th className="col-mono">Start time</th>
+                      <th className="col-num">Duration</th>
                     </tr>
                   </thead>
                   <tbody>
                     {filteredExams.map((exam) => (
                       <tr key={exam._id}>
-                        <td>{exam.subject?.code || "—"}</td>
+                        <td className="col-mono">
+                          <span className="badge badge-neutral">
+                            {exam.subject?.code || "—"}
+                          </span>
+                        </td>
                         <td>{exam.subject?.name || "—"}</td>
                         <td>{exam.title}</td>
-                        <td>{exam.date}</td>
-                        <td>{exam.startTime}</td>
-                        <td>{exam.durationMinutes} min</td>
+                        <td className="col-mono">{exam.date}</td>
+                        <td className="col-mono">{exam.startTime}</td>
+                        <td className="col-num">{exam.durationMinutes} min</td>
                       </tr>
                     ))}
                   </tbody>
@@ -264,9 +305,9 @@ function Exams() {
         </section>
       )}
 
-      <section className={showHallTicket ? "card no-print" : "card"}>
+      <section className={showHallTicket ? "sheet no-print" : "sheet"}>
         <div className="table-toolbar">
-          <h2>Exam Schedule ({filteredExams.length})</h2>
+          <h2>Examination timetable ({filteredExams.length})</h2>
           <div className="filter-controls">
             <select
               className="filter-select"
@@ -274,7 +315,7 @@ function Exams() {
               onChange={(e) => setDepartmentFilter(e.target.value)}
               aria-label="Filter exams by department"
             >
-              <option value="">All Departments</option>
+              <option value="">All departments</option>
               {departments.map((dept) => (
                 <option key={dept} value={dept}>
                   {dept}
@@ -288,7 +329,7 @@ function Exams() {
               onChange={(e) => setSemesterFilter(e.target.value)}
               aria-label="Filter exams by semester"
             >
-              <option value="">All Semesters</option>
+              <option value="">All semesters</option>
               {[1, 2, 3, 4, 5, 6, 7, 8].map((sem) => (
                 <option key={sem} value={String(sem)}>
                   Semester {sem}
@@ -304,33 +345,26 @@ function Exams() {
               />
               Upcoming only
             </label>
-
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={() => setShowHallTicket((prev) => !prev)}
-            >
-              {showHallTicket ? "Hide Hall Ticket" : "Hall Ticket"}
-            </button>
           </div>
         </div>
 
         {filteredExams.length === 0 ? (
           <p className="empty-state">
-            No exams found. Schedule an exam or adjust your filters.
+            No examinations match your filters. Clear filters or schedule a new
+            exam.
           </p>
         ) : (
           <div className="table-wrapper">
-            <table className="student-table">
+            <table className="ledger-table">
               <thead>
                 <tr>
-                  <th>Title</th>
+                  <th>Exam</th>
                   <th>Subject</th>
-                  <th>Dept / Sem</th>
-                  <th>Date</th>
-                  <th>Start Time</th>
-                  <th>Duration</th>
-                  <th>Marks (Pass/Max)</th>
+                  <th>Department / Sem</th>
+                  <th className="col-mono">Date</th>
+                  <th className="col-mono">Time</th>
+                  <th className="col-num">Duration</th>
+                  <th className="col-num">Pass / Max</th>
                   {isAdmin && <th>Actions</th>}
                 </tr>
               </thead>
@@ -341,19 +375,29 @@ function Exams() {
                     <tr key={exam._id}>
                       <td>{exam.title}</td>
                       <td>
-                        {exam.subject
-                          ? `${exam.subject.code} - ${exam.subject.name}`
-                          : "—"}
+                        {exam.subject ? (
+                          <>
+                            <span
+                              className="badge badge-neutral"
+                              style={{ marginRight: "0.4rem" }}
+                            >
+                              {exam.subject.code}
+                            </span>
+                            {exam.subject.name}
+                          </>
+                        ) : (
+                          "—"
+                        )}
                       </td>
                       <td>
                         {exam.subject
                           ? `${exam.subject.department} (Sem ${exam.subject.semester})`
                           : "—"}
                       </td>
-                      <td>{exam.date}</td>
-                      <td>{exam.startTime}</td>
-                      <td>{exam.durationMinutes} min</td>
-                      <td>
+                      <td className="col-mono">{exam.date}</td>
+                      <td className="col-mono">{exam.startTime}</td>
+                      <td className="col-num">{exam.durationMinutes} min</td>
+                      <td className="col-num">
                         {exam.passMarks} / {exam.maxMarks}
                       </td>
                       {isAdmin && (
@@ -361,7 +405,11 @@ function Exams() {
                           <button
                             type="button"
                             className="btn btn-small btn-secondary"
-                            onClick={() => setEditingExam(exam)}
+                            onClick={() => {
+                              setEditingExam(exam);
+                              setShowForm(true);
+                              setError("");
+                            }}
                             disabled={isDeleting}
                           >
                             Edit

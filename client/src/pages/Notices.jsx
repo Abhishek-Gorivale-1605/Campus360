@@ -20,16 +20,16 @@ const EMPTY_FORM = {
 };
 
 function formatAudienceLabel(audience) {
-  if (!audience || audience.type === "all") return "All Users";
+  if (!audience || audience.type === "all") return "All users";
   if (audience.type === "department") {
     return `Department: ${audience.department}`;
   }
   if (audience.type === "semester") {
     return audience.department
-      ? `${audience.department} - Semester ${audience.semester}`
+      ? `${audience.department} · Sem ${audience.semester}`
       : `Semester ${audience.semester}`;
   }
-  return "All Users";
+  return "All users";
 }
 
 function Notices() {
@@ -39,6 +39,7 @@ function Notices() {
   const [notices, setNotices] = useState([]);
   const [search, setSearch] = useState("");
   const [editingNotice, setEditingNotice] = useState(null);
+  const [showForm, setShowForm] = useState(false);
   const [formData, setFormData] = useState(EMPTY_FORM);
   const [errors, setErrors] = useState({});
 
@@ -57,7 +58,6 @@ function Notices() {
         const res = await api.get("/notices");
         const list = Array.isArray(res.data) ? res.data : [];
         setNotices(list);
-        setSuccess(`Loaded ${list.length} notice(s).`);
       } catch (err) {
         setError(getErrorMessage(err, "Failed to load notices."));
       } finally {
@@ -78,6 +78,7 @@ function Notices() {
 
   function startEdit(notice) {
     setEditingNotice(notice);
+    setShowForm(true);
     setFormData({
       title: notice.title || "",
       body: notice.body || "",
@@ -90,10 +91,12 @@ function Notices() {
           : "",
     });
     setErrors({});
+    setError("");
   }
 
   function cancelEdit() {
     setEditingNotice(null);
+    setShowForm(false);
     setFormData(EMPTY_FORM);
     setErrors({});
   }
@@ -101,21 +104,21 @@ function Notices() {
   function validate() {
     const nextErrors = {};
     if (!formData.title.trim()) {
-      nextErrors.title = "Title is required.";
+      nextErrors.title = "Enter a notice headline.";
     }
     if (!formData.body.trim()) {
-      nextErrors.body = "Notice body is required.";
+      nextErrors.body = "Enter the announcement details.";
     }
     if (
       formData.audienceType === "department" &&
       !formData.department.trim()
     ) {
-      nextErrors.department = "Department is required.";
+      nextErrors.department = "Enter the target department.";
     }
     if (formData.audienceType === "semester") {
       const sem = Number(formData.semester);
       if (!String(formData.semester).trim()) {
-        nextErrors.semester = "Semester is required.";
+        nextErrors.semester = "Enter a semester from 1 to 8.";
       } else if (!Number.isInteger(sem) || sem < 1 || sem > 8) {
         nextErrors.semester = "Semester must be a whole number from 1 to 8.";
       }
@@ -154,18 +157,18 @@ function Notices() {
           prev.map((n) => (n._id === editingNotice._id ? res.data : n))
         );
         cancelEdit();
-        setSuccess("Notice updated successfully.");
+        setSuccess("Notice saved.");
       } else {
         const res = await api.post("/notices", payload);
         setNotices((prev) => [res.data, ...prev]);
-        setFormData(EMPTY_FORM);
-        setSuccess("Notice published successfully.");
+        cancelEdit();
+        setSuccess("Notice published.");
       }
     } catch (err) {
       setError(
         getErrorMessage(
           err,
-          editingNotice ? "Failed to update notice." : "Failed to post notice."
+          editingNotice ? "Failed to update notice." : "Failed to publish notice."
         )
       );
     } finally {
@@ -187,7 +190,7 @@ function Notices() {
       if (editingNotice && editingNotice._id === notice._id) {
         cancelEdit();
       }
-      setSuccess("Notice deleted successfully.");
+      setSuccess("Notice deleted.");
     } catch (err) {
       setError(getErrorMessage(err, "Failed to delete notice."));
     } finally {
@@ -205,48 +208,69 @@ function Notices() {
   });
 
   return (
-    <div className="students-page">
+    <div>
       <div className="page-header">
-        <h1>Notices</h1>
-        <p>Announcements and circulars from administration and faculty.</p>
+        <div className="page-header-copy">
+          <h1>Notices</h1>
+          <p>
+            Official circulars and announcements from the academic office and
+            faculty.
+          </p>
+        </div>
+        {canManage && !showForm && (
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={() => {
+              setEditingNotice(null);
+              setFormData(EMPTY_FORM);
+              setErrors({});
+              setShowForm(true);
+              setError("");
+            }}
+          >
+            + Publish notice
+          </button>
+        )}
       </div>
 
       {isLoading && <div className="alert alert-info">Loading notices...</div>}
       {isSubmitting && (
-        <div className="alert alert-info">
-          {editingNotice ? "Updating notice..." : "Publishing notice..."}
-        </div>
+        <div className="alert alert-info">Publishing notice...</div>
       )}
       {deletingId && <div className="alert alert-info">Deleting notice...</div>}
       {error && <div className="alert alert-error">{error}</div>}
       {success && <div className="alert alert-success">{success}</div>}
 
-      {canManage && (
-        <form className="card form-card" onSubmit={handleSubmit} noValidate>
-          <div className="card-header">
-            <h2>{editingNotice ? "Edit Notice" : "Post Notice"}</h2>
-            {editingNotice && (
-              <button
-                type="button"
-                className="btn btn-secondary"
-                onClick={cancelEdit}
-                disabled={isSubmitting}
-              >
-                Cancel Edit
-              </button>
-            )}
+      {canManage && showForm && (
+        <form
+          className="sheet sheet-official"
+          onSubmit={handleSubmit}
+          noValidate
+        >
+          <div className="sheet-header">
+            <h2>{editingNotice ? "Edit notice" : "Publish new notice"}</h2>
+            <button
+              type="button"
+              className="btn btn-small btn-secondary"
+              onClick={cancelEdit}
+              disabled={isSubmitting}
+            >
+              Close
+            </button>
           </div>
 
           <div className="form-grid">
             <div className="form-group">
-              <label htmlFor="notice-title">Title</label>
+              <label htmlFor="notice-title">Headline</label>
               <input
                 id="notice-title"
                 name="title"
                 type="text"
+                className={errors.title ? "input-invalid" : ""}
                 value={formData.title}
                 onChange={handleChange}
-                placeholder="e.g. Midterm Timetable Released"
+                placeholder="e.g. Midterm timetable released"
               />
               {errors.title && (
                 <span className="field-error">{errors.title}</span>
@@ -254,7 +278,7 @@ function Notices() {
             </div>
 
             <div className="form-group">
-              <label htmlFor="notice-audience">Target Audience</label>
+              <label htmlFor="notice-audience">Target audience</label>
               <select
                 id="notice-audience"
                 name="audienceType"
@@ -262,9 +286,9 @@ function Notices() {
                 value={formData.audienceType}
                 onChange={handleChange}
               >
-                <option value="all">All Users</option>
-                <option value="department">Specific Department</option>
-                <option value="semester">Specific Semester</option>
+                <option value="all">All users</option>
+                <option value="department">Specific department</option>
+                <option value="semester">Specific semester</option>
               </select>
             </div>
 
@@ -278,6 +302,7 @@ function Notices() {
                   id="notice-department"
                   name="department"
                   type="text"
+                  className={errors.department ? "input-invalid" : ""}
                   value={formData.department}
                   onChange={handleChange}
                   placeholder="e.g. Computer Science"
@@ -290,13 +315,14 @@ function Notices() {
 
             {formData.audienceType === "semester" && (
               <div className="form-group">
-                <label htmlFor="notice-semester">Semester (1-8)</label>
+                <label htmlFor="notice-semester">Semester (1–8)</label>
                 <input
                   id="notice-semester"
                   name="semester"
                   type="number"
                   min="1"
                   max="8"
+                  className={errors.semester ? "input-invalid" : ""}
                   value={formData.semester}
                   onChange={handleChange}
                   placeholder="1 to 8"
@@ -309,15 +335,19 @@ function Notices() {
           </div>
 
           <div className="form-group" style={{ marginTop: "0.9rem" }}>
-            <label htmlFor="notice-body">Notice Body</label>
+            <label htmlFor="notice-body">Announcement details</label>
             <textarea
               id="notice-body"
               name="body"
               rows="3"
-              className="notice-textarea"
+              className={
+                errors.body
+                  ? "notice-textarea input-invalid"
+                  : "notice-textarea"
+              }
               value={formData.body}
               onChange={handleChange}
-              placeholder="Write the announcement details..."
+              placeholder="Write the full circular text..."
             />
             {errors.body && <span className="field-error">{errors.body}</span>}
           </div>
@@ -330,19 +360,27 @@ function Notices() {
             >
               {isSubmitting
                 ? editingNotice
-                  ? "Updating..."
-                  : "Publishing..."
+                  ? "Saving changes..."
+                  : "Publishing notice..."
                 : editingNotice
-                  ? "Update Notice"
-                  : "Publish Notice"}
+                  ? "Save changes"
+                  : "Publish notice"}
+            </button>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={cancelEdit}
+              disabled={isSubmitting}
+            >
+              Cancel
             </button>
           </div>
         </form>
       )}
 
-      <section className="card">
+      <section className="sheet">
         <div className="table-toolbar">
-          <h2>Notice Board ({filteredNotices.length})</h2>
+          <h2>Notice board ({filteredNotices.length})</h2>
           <input
             type="text"
             className="search-input"
@@ -354,7 +392,9 @@ function Notices() {
         </div>
 
         {filteredNotices.length === 0 ? (
-          <p className="empty-state">No notices available.</p>
+          <p className="empty-state">
+            No notices match your search, or none have been published yet.
+          </p>
         ) : (
           <div className="notices-list">
             {filteredNotices.map((notice) => {
@@ -370,7 +410,7 @@ function Notices() {
                       <p className="notice-meta">
                         Posted by{" "}
                         <strong>{notice.postedBy?.name || "Staff"}</strong> (
-                        {notice.postedBy?.role || "admin"}) • {postedDate}
+                        {notice.postedBy?.role || "admin"}) · {postedDate}
                       </p>
                     </div>
                     <span className="badge badge-info">

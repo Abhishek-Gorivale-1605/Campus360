@@ -22,6 +22,7 @@ function Students() {
   const [departmentFilter, setDepartmentFilter] = useState("");
   const [semesterFilter, setSemesterFilter] = useState("");
   const [editingStudent, setEditingStudent] = useState(null);
+  const [showForm, setShowForm] = useState(false);
 
   const [isLoading, setIsLoading] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -30,7 +31,6 @@ function Students() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
-  // Fetch the student list once when the page mounts
   useEffect(() => {
     async function fetchStudents() {
       setIsLoading(true);
@@ -42,7 +42,6 @@ function Students() {
           ? response.data
           : response.data?.students || response.data?.data || [];
         setStudents(list);
-        setSuccess(`Loaded ${list.length} student(s).`);
       } catch (err) {
         setError(getErrorMessage(err, "Failed to load students."));
       } finally {
@@ -69,23 +68,23 @@ function Students() {
           prev.map((item) => ((item._id || item.id) === id ? updated : item))
         );
         setEditingStudent(null);
-        setSuccess("Student updated successfully.");
+        setShowForm(false);
+        setSuccess("Student saved.");
       } else {
         const response = await api.post("/students", formValues);
         const created =
           response.data?.student || response.data?.data || response.data;
 
         setStudents((prev) => [created, ...prev]);
-        setSuccess("Student added successfully.");
+        setShowForm(false);
+        setSuccess("Student saved.");
       }
       return true;
     } catch (err) {
       setError(
         getErrorMessage(
           err,
-          editingStudent
-            ? "Failed to update student."
-            : "Failed to add student."
+          editingStudent ? "Failed to update student." : "Failed to add student."
         )
       );
       return false;
@@ -111,11 +110,11 @@ function Students() {
         prev.filter((item) => (item._id || item.id) !== id)
       );
 
-      // Exit edit mode if the deleted student was loaded in the form
       if (editingStudent && (editingStudent._id || editingStudent.id) === id) {
         setEditingStudent(null);
+        setShowForm(false);
       }
-      setSuccess("Student deleted successfully.");
+      setSuccess("Student deleted.");
     } catch (err) {
       setError(getErrorMessage(err, "Failed to delete student."));
     } finally {
@@ -123,12 +122,27 @@ function Students() {
     }
   }
 
-  // Build a sorted list of unique departments present in the loaded students
+  function openAddForm() {
+    setEditingStudent(null);
+    setShowForm(true);
+    setError("");
+  }
+
+  function openEditForm(student) {
+    setEditingStudent(student);
+    setShowForm(true);
+    setError("");
+  }
+
+  function closeForm() {
+    setEditingStudent(null);
+    setShowForm(false);
+  }
+
   const departments = Array.from(
     new Set(students.map((s) => s.department).filter(Boolean))
   ).sort();
 
-  // Case-insensitive search plus optional department and semester filters
   const query = search.trim().toLowerCase();
   const filteredStudents = students.filter((student) => {
     const matchesSearch =
@@ -143,37 +157,52 @@ function Students() {
   });
 
   return (
-    <div className="students-page">
+    <div>
       <div className="page-header">
-        <h1>Students</h1>
-        <p>Add, search, update, and remove student records.</p>
+        <div className="page-header-copy">
+          <h1>Students</h1>
+          <p>
+            {isAdmin
+              ? "Search, filter, enroll, and update student records."
+              : "Browse enrolled students by department and semester."}
+          </p>
+        </div>
+        {isAdmin && !showForm && (
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={openAddForm}
+          >
+            + Add student
+          </button>
+        )}
       </div>
 
-      {isLoading && <div className="alert alert-info">Loading students...</div>}
+      {isLoading && (
+        <div className="alert alert-info">Loading student directory...</div>
+      )}
       {isSubmitting && (
-        <div className="alert alert-info">
-          {editingStudent ? "Updating student..." : "Adding student..."}
-        </div>
+        <div className="alert alert-info">Saving student record...</div>
       )}
       {deletingId && (
-        <div className="alert alert-info">Deleting student...</div>
+        <div className="alert alert-info">Deleting student record...</div>
       )}
       {error && <div className="alert alert-error">{error}</div>}
       {success && <div className="alert alert-success">{success}</div>}
 
-      {isAdmin && (
+      {isAdmin && showForm && (
         <StudentForm
           key={editingStudent ? editingStudent._id || editingStudent.id : "add"}
           initialData={editingStudent}
           onSubmit={handleFormSubmit}
-          onCancel={() => setEditingStudent(null)}
+          onCancel={closeForm}
           isSubmitting={isSubmitting}
         />
       )}
 
-      <section className="card">
+      <section className="sheet">
         <div className="table-toolbar">
-          <h2>Student List ({filteredStudents.length})</h2>
+          <h2>Enrolled students ({filteredStudents.length})</h2>
           <div className="filter-controls">
             <select
               className="filter-select"
@@ -181,7 +210,7 @@ function Students() {
               onChange={(e) => setDepartmentFilter(e.target.value)}
               aria-label="Filter by department"
             >
-              <option value="">All Departments</option>
+              <option value="">All departments</option>
               {departments.map((dept) => (
                 <option key={dept} value={dept}>
                   {dept}
@@ -195,7 +224,7 @@ function Students() {
               onChange={(e) => setSemesterFilter(e.target.value)}
               aria-label="Filter by semester"
             >
-              <option value="">All Semesters</option>
+              <option value="">All semesters</option>
               {[1, 2, 3, 4, 5, 6, 7, 8].map((sem) => (
                 <option key={sem} value={String(sem)}>
                   Semester {sem}
@@ -206,7 +235,7 @@ function Students() {
             <input
               type="text"
               className="search-input"
-              placeholder="Search by name or roll no..."
+              placeholder="Search name or roll no..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               aria-label="Search students by name or roll number"
@@ -216,7 +245,7 @@ function Students() {
 
         <StudentTable
           students={filteredStudents}
-          onEdit={(student) => setEditingStudent(student)}
+          onEdit={openEditForm}
           onDelete={handleDelete}
           deletingId={deletingId}
           canEdit={isAdmin}

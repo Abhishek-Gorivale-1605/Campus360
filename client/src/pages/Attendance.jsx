@@ -26,11 +26,9 @@ function Attendance() {
 
   const [activeTab, setActiveTab] = useState("mark");
 
-  // Master data for dropdowns and matching students
   const [subjects, setSubjects] = useState([]);
   const [students, setStudents] = useState([]);
 
-  // Mark / Edit attendance state
   const [selectedSubjectId, setSelectedSubjectId] = useState("");
   const [date, setDate] = useState(getTodayDateString);
   const [markedBy, setMarkedBy] = useState("");
@@ -38,14 +36,12 @@ function Attendance() {
   const [isEditingExisting, setIsEditingExisting] = useState(false);
   const [formErrors, setFormErrors] = useState({});
 
-  // Class summary & Student view state
   const [classSummary, setClassSummary] = useState(null);
   const [selectedStudentId, setSelectedStudentId] = useState(() =>
     user?.role === "student" ? user.profile || "" : ""
   );
   const [studentSummary, setStudentSummary] = useState(null);
 
-  // Loading & feedback state
   const [isLoadingMeta, setIsLoadingMeta] = useState(false);
   const [isLoadingSheet, setIsLoadingSheet] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -53,7 +49,6 @@ function Attendance() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
-  // Load subjects and students once for Admin / Faculty
   useEffect(() => {
     if (isStudent) return;
 
@@ -65,8 +60,12 @@ function Attendance() {
           api.get("/subjects"),
           api.get("/students"),
         ]);
-        const subjectList = Array.isArray(subjectsRes.data) ? subjectsRes.data : [];
-        const studentList = Array.isArray(studentsRes.data) ? studentsRes.data : [];
+        const subjectList = Array.isArray(subjectsRes.data)
+          ? subjectsRes.data
+          : [];
+        const studentList = Array.isArray(studentsRes.data)
+          ? studentsRes.data
+          : [];
         setSubjects(subjectList);
         setStudents(studentList);
 
@@ -87,9 +86,9 @@ function Attendance() {
     loadInitialData();
   }, [isStudent]);
 
-  const selectedSubject = subjects.find((s) => s._id === selectedSubjectId) || null;
+  const selectedSubject =
+    subjects.find((s) => s._id === selectedSubjectId) || null;
 
-  // Students belonging to the selected subject's department and semester
   const matchingStudents = selectedSubject
     ? students.filter(
         (st) =>
@@ -98,7 +97,6 @@ function Attendance() {
       )
     : [];
 
-  // Load existing attendance sheet (for subject + date) and class summary whenever selection changes
   useEffect(() => {
     if (!selectedSubjectId || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
     let cancelled = false;
@@ -114,7 +112,9 @@ function Attendance() {
 
         if (cancelled) return;
 
-        const existingSheet = Array.isArray(sheetRes.data) ? sheetRes.data[0] : null;
+        const existingSheet = Array.isArray(sheetRes.data)
+          ? sheetRes.data[0]
+          : null;
         const subjectObj = subjects.find((s) => s._id === selectedSubjectId);
         const classStudents = subjectObj
           ? students.filter(
@@ -162,7 +162,6 @@ function Attendance() {
     };
   }, [selectedSubjectId, date, subjects, students]);
 
-  // Load per-student attendance percentages when selected student changes
   useEffect(() => {
     if (!selectedStudentId) return;
     let cancelled = false;
@@ -209,17 +208,19 @@ function Attendance() {
     const nextErrors = {};
 
     if (!selectedSubjectId) {
-      nextErrors.subject = "Please select a subject.";
+      nextErrors.subject = "Select a subject to mark attendance.";
     }
     if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
-      nextErrors.date = "Please select a valid date.";
+      nextErrors.date = "Select a valid date.";
     }
 
     setFormErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
 
     if (matchingStudents.length === 0) {
-      setError("No students enrolled in this subject's department and semester.");
+      setError(
+        "No students are enrolled in this subject's department and semester."
+      );
       return;
     }
 
@@ -241,13 +242,8 @@ function Attendance() {
       });
 
       setIsEditingExisting(true);
-      setSuccess(
-        isEditingExisting
-          ? "Attendance updated successfully."
-          : "Attendance saved successfully."
-      );
+      setSuccess("Attendance saved.");
 
-      // Refresh both class and student summaries so percentages update immediately
       const [summaryRes, studentRes] = await Promise.all([
         api.get(`/attendance/summary?subject=${selectedSubjectId}`),
         selectedStudentId
@@ -267,65 +263,82 @@ function Attendance() {
 
   const effectiveTab = isStudent ? "student" : activeTab;
 
+  const presentCount = matchingStudents.filter(
+    (st) => attendanceMap[st._id] !== "absent"
+  ).length;
+  const absentCount = matchingStudents.length - presentCount;
+
   return (
-    <div className="students-page">
+    <div>
       <div className="page-header">
-        <h1>Attendance</h1>
-        <p>
-          {isStudent
-            ? "View your per-subject attendance percentages and warnings."
-            : "Mark daily attendance, review class summaries, and track per-subject attendance percentages."}
-        </p>
+        <div className="page-header-copy">
+          <h1>Attendance</h1>
+          <p>
+            {isStudent
+              ? "Per-subject attendance register and low-attendance alerts."
+              : "Mark daily class attendance, inspect class registers, and check student percentages."}
+          </p>
+        </div>
       </div>
 
       {!isStudent && (
         <div className="tab-bar" role="tablist" aria-label="Attendance views">
           <button
             type="button"
+            role="tab"
+            aria-selected={activeTab === "mark"}
             className={activeTab === "mark" ? "tab-btn active" : "tab-btn"}
             onClick={() => setActiveTab("mark")}
           >
-            Mark / Edit Attendance
+            Mark attendance
           </button>
           <button
             type="button"
+            role="tab"
+            aria-selected={activeTab === "summary"}
             className={activeTab === "summary" ? "tab-btn active" : "tab-btn"}
             onClick={() => setActiveTab("summary")}
           >
-            Class Summary
+            Class summary
           </button>
           <button
             type="button"
+            role="tab"
+            aria-selected={activeTab === "student"}
             className={activeTab === "student" ? "tab-btn active" : "tab-btn"}
             onClick={() => setActiveTab("student")}
           >
-            Student View
+            Student report
           </button>
         </div>
       )}
 
       {(isLoadingMeta || isLoadingSheet || isSaving || isLoadingStudent) && (
         <div className="alert alert-info">
-          {isSaving ? "Saving attendance..." : "Loading attendance data..."}
+          {isSaving ? "Saving attendance..." : "Loading attendance register..."}
         </div>
       )}
       {error && <div className="alert alert-error">{error}</div>}
       {success && <div className="alert alert-success">{success}</div>}
 
       {isStudent && !user?.profile && (
-        <section className="card">
+        <section className="sheet">
           <p className="empty-state">
             Your login account is not linked to a student profile yet. Ask an
-            Admin to link your account on the Users page.
+            administrator to link your account on the Users page.
           </p>
         </section>
       )}
 
       {effectiveTab === "mark" && (
-        <form className="card" onSubmit={handleSaveAttendance} noValidate>
-          <div className="card-header">
+        <form
+          className="sheet sheet-official"
+          onSubmit={handleSaveAttendance}
+          noValidate
+        >
+          <div className="sheet-header">
             <h2>
-              {isEditingExisting ? "Edit Attendance Sheet" : "Mark Attendance"}
+              {isEditingExisting ? "Edit attendance sheet" : "Mark attendance"}
             </h2>
             {isEditingExisting && (
               <span className="badge badge-info">Existing record loaded</span>
@@ -337,7 +350,11 @@ function Attendance() {
               <label htmlFor="att-subject">Subject</label>
               <select
                 id="att-subject"
-                className="filter-select"
+                className={
+                  formErrors.subject
+                    ? "filter-select input-invalid"
+                    : "filter-select"
+                }
                 value={selectedSubjectId}
                 onChange={(e) => {
                   setSelectedSubjectId(e.target.value);
@@ -345,10 +362,11 @@ function Attendance() {
                   setSuccess("");
                 }}
               >
-                <option value="">Select Subject</option>
+                <option value="">Select subject</option>
                 {subjects.map((subj) => (
                   <option key={subj._id} value={subj._id}>
-                    {subj.code} - {subj.name} ({subj.department}, Sem {subj.semester})
+                    {subj.code} — {subj.name} ({subj.department}, Sem{" "}
+                    {subj.semester})
                   </option>
                 ))}
               </select>
@@ -358,10 +376,11 @@ function Attendance() {
             </div>
 
             <div className="form-group">
-              <label htmlFor="att-date">Date</label>
+              <label htmlFor="att-date">Session date</label>
               <input
                 id="att-date"
                 type="date"
+                className={formErrors.date ? "input-invalid" : ""}
                 value={date}
                 onChange={(e) => {
                   setDate(e.target.value);
@@ -375,7 +394,7 @@ function Attendance() {
             </div>
 
             <div className="form-group">
-              <label htmlFor="att-markedby">Marked By</label>
+              <label htmlFor="att-markedby">Marked by</label>
               <input
                 id="att-markedby"
                 type="text"
@@ -388,11 +407,23 @@ function Attendance() {
 
           {selectedSubject && (
             <div className="attendance-actions-bar">
-              <span className="muted-text">
-                Showing {matchingStudents.length} student(s) in{" "}
-                <strong>{selectedSubject.department}</strong>, Semester{" "}
-                <strong>{selectedSubject.semester}</strong>
-              </span>
+              <div className="attendance-counts">
+                <span>
+                  <strong>{selectedSubject.department}</strong> · Semester{" "}
+                  <strong>{selectedSubject.semester}</strong>
+                </span>
+                {matchingStudents.length > 0 && (
+                  <>
+                    <span className="badge badge-success">
+                      Present: {presentCount}
+                    </span>
+                    <span className="badge badge-danger">
+                      Absent: {absentCount}
+                    </span>
+                  </>
+                )}
+              </div>
+
               {matchingStudents.length > 0 && (
                 <div className="actions-cell">
                   <button
@@ -400,14 +431,14 @@ function Attendance() {
                     className="btn btn-small btn-secondary"
                     onClick={() => handleMarkAll("present")}
                   >
-                    Mark All Present
+                    Mark all present
                   </button>
                   <button
                     type="button"
                     className="btn btn-small btn-secondary"
                     onClick={() => handleMarkAll("absent")}
                   >
-                    Mark All Absent
+                    Mark all absent
                   </button>
                 </div>
               )}
@@ -417,17 +448,17 @@ function Attendance() {
           {matchingStudents.length === 0 ? (
             <p className="empty-state">
               {subjects.length === 0
-                ? "Add a subject first on the Subjects page."
-                : "No students match this subject's department and semester."}
+                ? "Add a subject on the Subjects page before marking attendance."
+                : "No students are enrolled in this subject's department and semester."}
             </p>
           ) : (
             <>
               <div className="table-wrapper">
-                <table className="student-table">
+                <table className="ledger-table">
                   <thead>
                     <tr>
                       <th>Roll No</th>
-                      <th>Name</th>
+                      <th>Student name</th>
                       <th>Status</th>
                     </tr>
                   </thead>
@@ -435,12 +466,29 @@ function Attendance() {
                     {matchingStudents.map((student) => {
                       const status = attendanceMap[student._id] || "present";
                       return (
-                        <tr key={student._id}>
-                          <td>{student.rollNo}</td>
+                        <tr
+                          key={student._id}
+                          className={status === "absent" ? "row-absent" : ""}
+                        >
+                          <td className="col-mono">
+                            <span className="badge badge-neutral">
+                              {student.rollNo}
+                            </span>
+                          </td>
                           <td>{student.name}</td>
                           <td>
-                            <div className="status-toggle">
-                              <label className="radio-label">
+                            <div
+                              className="segmented-group"
+                              role="radiogroup"
+                              aria-label={`Attendance for ${student.name}`}
+                            >
+                              <label
+                                className={
+                                  status === "present"
+                                    ? "segment-option selected-present"
+                                    : "segment-option"
+                                }
+                              >
                                 <input
                                   type="radio"
                                   name={`status-${student._id}`}
@@ -451,7 +499,13 @@ function Attendance() {
                                 />
                                 Present
                               </label>
-                              <label className="radio-label">
+                              <label
+                                className={
+                                  status === "absent"
+                                    ? "segment-option selected-absent"
+                                    : "segment-option"
+                                }
+                              >
                                 <input
                                   type="radio"
                                   name={`status-${student._id}`}
@@ -471,17 +525,21 @@ function Attendance() {
                 </table>
               </div>
 
-              <div className="form-actions">
+              <div className="sticky-save-bar">
+                <span className="muted-text" style={{ marginBottom: 0 }}>
+                  {matchingStudents.length} student(s) in register ·{" "}
+                  {presentCount} present, {absentCount} absent
+                </span>
                 <button
                   type="submit"
                   className="btn btn-primary"
                   disabled={isSaving}
                 >
                   {isSaving
-                    ? "Saving..."
+                    ? "Saving attendance..."
                     : isEditingExisting
-                      ? "Update Attendance"
-                      : "Save Attendance"}
+                      ? "Update attendance"
+                      : "Save attendance"}
                 </button>
               </div>
             </>
@@ -490,9 +548,9 @@ function Attendance() {
       )}
 
       {effectiveTab === "summary" && (
-        <section className="card">
+        <section className="sheet sheet-official">
           <div className="table-toolbar">
-            <h2>Class Attendance Summary</h2>
+            <h2>Class attendance summary</h2>
             <div className="filter-controls">
               <select
                 className="filter-select"
@@ -500,10 +558,10 @@ function Attendance() {
                 onChange={(e) => setSelectedSubjectId(e.target.value)}
                 aria-label="Select subject for class summary"
               >
-                <option value="">Select Subject</option>
+                <option value="">Select subject</option>
                 {subjects.map((subj) => (
                   <option key={subj._id} value={subj._id}>
-                    {subj.code} - {subj.name}
+                    {subj.code} — {subj.name}
                   </option>
                 ))}
               </select>
@@ -545,24 +603,25 @@ function Attendance() {
 
           {!classSummary || classSummary.students.length === 0 ? (
             <p className="empty-state">
-              No attendance sessions recorded for this subject yet.
+              No attendance sessions have been recorded for this subject yet.
             </p>
           ) : (
             <>
               <p className="muted-text">
-                Total sessions recorded: <strong>{classSummary.totalSessions}</strong>{" "}
-                (Warning threshold: below {classSummary.threshold}%)
+                Sessions recorded:{" "}
+                <strong>{classSummary.totalSessions}</strong> · Minimum
+                threshold: <strong>{classSummary.threshold}%</strong>
               </p>
               <div className="table-wrapper">
-                <table className="student-table">
+                <table className="ledger-table">
                   <thead>
                     <tr>
                       <th>Roll No</th>
-                      <th>Student Name</th>
-                      <th>Present</th>
-                      <th>Absent</th>
-                      <th>Total Classes</th>
-                      <th>Percentage</th>
+                      <th>Student name</th>
+                      <th className="col-num">Present</th>
+                      <th className="col-num">Absent</th>
+                      <th className="col-num">Total</th>
+                      <th className="col-num">Percentage</th>
                       <th>Status</th>
                     </tr>
                   </thead>
@@ -572,16 +631,22 @@ function Attendance() {
                         key={row.student._id}
                         className={row.isLow ? "row-low-attendance" : ""}
                       >
-                        <td>{row.student.rollNo}</td>
+                        <td className="col-mono">
+                          <span className="badge badge-neutral">
+                            {row.student.rollNo}
+                          </span>
+                        </td>
                         <td>{row.student.name}</td>
-                        <td>{row.presentClasses}</td>
-                        <td>{row.absentClasses}</td>
-                        <td>{row.totalClasses}</td>
-                        <td>{row.percentage}%</td>
+                        <td className="col-num">{row.presentClasses}</td>
+                        <td className="col-num">{row.absentClasses}</td>
+                        <td className="col-num">{row.totalClasses}</td>
+                        <td className="col-num">{row.percentage}%</td>
                         <td>
                           <span
                             className={
-                              row.isLow ? "badge badge-danger" : "badge badge-success"
+                              row.isLow
+                                ? "badge badge-danger"
+                                : "badge badge-success"
                             }
                           >
                             {row.isLow
@@ -600,10 +665,10 @@ function Attendance() {
       )}
 
       {effectiveTab === "student" && (!isStudent || user?.profile) && (
-        <section className="card">
+        <section className="sheet sheet-official">
           <div className="table-toolbar">
             <h2>
-              {isStudent ? "My Attendance Report" : "Student Attendance Report"}
+              {isStudent ? "My attendance register" : "Student attendance report"}
             </h2>
             <div className="filter-controls">
               {!isStudent && (
@@ -613,10 +678,10 @@ function Attendance() {
                   onChange={(e) => setSelectedStudentId(e.target.value)}
                   aria-label="Select student for attendance report"
                 >
-                  <option value="">Select Student</option>
+                  <option value="">Select student</option>
                   {students.map((st) => (
                     <option key={st._id} value={st._id}>
-                      {st.rollNo} - {st.name}
+                      {st.rollNo} — {st.name}
                     </option>
                   ))}
                 </select>
@@ -659,26 +724,27 @@ function Attendance() {
 
           {!studentSummary || studentSummary.summary.length === 0 ? (
             <p className="empty-state">
-              No attendance records found for the selected student.
+              No attendance records were found for this student.
             </p>
           ) : (
             <>
               <p className="muted-text">
-                {studentSummary.student.name} ({studentSummary.student.rollNo}) —{" "}
+                <strong>{studentSummary.student.name}</strong> (
+                {studentSummary.student.rollNo}) ·{" "}
                 {studentSummary.student.department}, Semester{" "}
-                {studentSummary.student.semester} (Minimum required:{" "}
-                {studentSummary.threshold}%)
+                {studentSummary.student.semester} · Required minimum:{" "}
+                <strong>{studentSummary.threshold}%</strong>
               </p>
               <div className="table-wrapper">
-                <table className="student-table">
+                <table className="ledger-table">
                   <thead>
                     <tr>
                       <th>Code</th>
                       <th>Subject</th>
-                      <th>Present</th>
-                      <th>Absent</th>
-                      <th>Total Classes</th>
-                      <th>Percentage</th>
+                      <th className="col-num">Present</th>
+                      <th className="col-num">Absent</th>
+                      <th className="col-num">Total</th>
+                      <th className="col-num">Percentage</th>
                       <th>Status</th>
                     </tr>
                   </thead>
@@ -688,16 +754,22 @@ function Attendance() {
                         key={row.subject._id}
                         className={row.isLow ? "row-low-attendance" : ""}
                       >
-                        <td>{row.subject.code}</td>
+                        <td className="col-mono">
+                          <span className="badge badge-neutral">
+                            {row.subject.code}
+                          </span>
+                        </td>
                         <td>{row.subject.name}</td>
-                        <td>{row.presentClasses}</td>
-                        <td>{row.absentClasses}</td>
-                        <td>{row.totalClasses}</td>
-                        <td>{row.percentage}%</td>
+                        <td className="col-num">{row.presentClasses}</td>
+                        <td className="col-num">{row.absentClasses}</td>
+                        <td className="col-num">{row.totalClasses}</td>
+                        <td className="col-num">{row.percentage}%</td>
                         <td>
                           <span
                             className={
-                              row.isLow ? "badge badge-danger" : "badge badge-success"
+                              row.isLow
+                                ? "badge badge-danger"
+                                : "badge badge-success"
                             }
                           >
                             {row.isLow

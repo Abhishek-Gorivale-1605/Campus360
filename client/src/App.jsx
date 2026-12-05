@@ -1,5 +1,5 @@
-import { BrowserRouter, Route, Routes } from "react-router-dom";
-import { AuthProvider } from "./context/AuthContext";
+import { BrowserRouter, Route, Routes, useLocation } from "react-router-dom";
+import { AuthProvider, useAuth } from "./context/AuthContext";
 import Navbar from "./components/Navbar";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Login from "./pages/Login";
@@ -15,13 +15,46 @@ import Notices from "./pages/Notices";
 import Users from "./pages/Users";
 import NotFound from "./pages/NotFound";
 
-function App() {
+const PAGE_LABELS = {
+  "/": "Dashboard",
+  "/students": "Students",
+  "/subjects": "Subjects",
+  "/attendance": "Attendance",
+  "/exams": "Examinations",
+  "/marks": "Marks & Results",
+  "/departments": "Departments",
+  "/faculty": "Faculty",
+  "/notices": "Notices",
+  "/users": "User Accounts",
+};
+
+function AppShell() {
+  const { isAuthenticated, user } = useAuth();
+  const location = useLocation();
+  const currentLabel = PAGE_LABELS[location.pathname] || "Campus360";
+
   return (
-    <AuthProvider>
-      <BrowserRouter>
-        <div className="app-shell">
-          <Navbar />
-          <main className="main-content">
+    <div className={isAuthenticated ? "app-shell" : ""}>
+      <Navbar />
+      <div className={isAuthenticated ? "workspace-area" : ""}>
+        {isAuthenticated && (
+          <div className="topbar no-print">
+            <div className="topbar-breadcrumb">
+              <span>Campus360</span>
+              <span>/</span>
+              <strong>{currentLabel}</strong>
+            </div>
+            <div className="topbar-meta">
+              <span>{user?.email}</span>
+              <span className="role-chip">{user?.role}</span>
+            </div>
+          </div>
+        )}
+
+        <main className={isAuthenticated ? "main-content" : "auth-main"}>
+          <div
+            className={isAuthenticated ? "page-container" : "auth-container"}
+          >
             <Routes>
               <Route path="/login" element={<Login />} />
               <Route
@@ -106,8 +139,18 @@ function App() {
               />
               <Route path="*" element={<NotFound />} />
             </Routes>
-          </main>
-        </div>
+          </div>
+        </main>
+      </div>
+    </div>
+  );
+}
+
+function App() {
+  return (
+    <AuthProvider>
+      <BrowserRouter>
+        <AppShell />
       </BrowserRouter>
     </AuthProvider>
   );

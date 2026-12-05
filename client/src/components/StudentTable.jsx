@@ -2,22 +2,23 @@ function StudentTable({ students, onEdit, onDelete, deletingId, canEdit }) {
   if (students.length === 0) {
     return (
       <p className="empty-state">
-        No students found. Add a student or clear the search filter.
+        No students match your current search or filter. Clear the filters or add
+        a new student record.
       </p>
     );
   }
 
   return (
     <div className="table-wrapper">
-      <table className="student-table">
+      <table className="ledger-table">
         <thead>
           <tr>
-            <th>Name</th>
             <th>Roll No</th>
+            <th>Name</th>
             <th>Email</th>
             <th>Department</th>
-            <th>Semester</th>
-            <th>Phone</th>
+            <th className="col-num">Semester</th>
+            <th className="col-mono">Phone</th>
             {canEdit && <th>Actions</th>}
           </tr>
         </thead>
@@ -28,12 +29,14 @@ function StudentTable({ students, onEdit, onDelete, deletingId, canEdit }) {
 
             return (
               <tr key={studentId}>
+                <td className="col-mono">
+                  <span className="badge badge-neutral">{student.rollNo}</span>
+                </td>
                 <td>{student.name}</td>
-                <td>{student.rollNo}</td>
                 <td>{student.email}</td>
                 <td>{student.department}</td>
-                <td>{student.semester}</td>
-                <td>{student.phone}</td>
+                <td className="col-num">{student.semester}</td>
+                <td className="col-mono">{student.phone}</td>
                 {canEdit && (
                   <td className="actions-cell">
                     <button

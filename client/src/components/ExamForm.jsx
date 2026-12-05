@@ -54,35 +54,36 @@ function ExamForm({
     const nextErrors = {};
 
     if (!formData.title.trim()) {
-      nextErrors.title = "Exam title is required.";
+      nextErrors.title = "Enter an exam title, such as Midterm Examination.";
     }
     if (!formData.subject) {
-      nextErrors.subject = "Please select a subject.";
+      nextErrors.subject = "Select a subject for this exam.";
     }
     if (!formData.date || !/^\d{4}-\d{2}-\d{2}$/.test(formData.date)) {
-      nextErrors.date = "Valid exam date is required.";
+      nextErrors.date = "Select a valid exam date.";
     }
     if (!formData.startTime.trim()) {
-      nextErrors.startTime = "Start time is required.";
+      nextErrors.startTime = "Enter the exam start time.";
     }
 
     const duration = Number(formData.durationMinutes);
     if (!String(formData.durationMinutes).trim()) {
-      nextErrors.durationMinutes = "Duration is required.";
+      nextErrors.durationMinutes = "Enter the duration in minutes.";
     } else if (!Number.isInteger(duration) || duration < 1) {
-      nextErrors.durationMinutes = "Duration must be a whole number >= 1.";
+      nextErrors.durationMinutes =
+        "Duration must be a whole number of at least 1 minute.";
     }
 
     const max = Number(formData.maxMarks);
     if (!String(formData.maxMarks).trim()) {
-      nextErrors.maxMarks = "Maximum marks are required.";
+      nextErrors.maxMarks = "Enter the maximum marks.";
     } else if (Number.isNaN(max) || max < 1) {
       nextErrors.maxMarks = "Maximum marks must be at least 1.";
     }
 
     const pass = Number(formData.passMarks);
     if (!String(formData.passMarks).trim()) {
-      nextErrors.passMarks = "Passing marks are required.";
+      nextErrors.passMarks = "Enter the passing marks.";
     } else if (Number.isNaN(pass) || pass < 0) {
       nextErrors.passMarks = "Passing marks cannot be negative.";
     } else if (!Number.isNaN(max) && pass > max) {
@@ -117,28 +118,27 @@ function ExamForm({
   const isEditing = Boolean(initialData);
 
   return (
-    <form className="card form-card" onSubmit={handleSubmit} noValidate>
-      <div className="card-header">
-        <h2>{isEditing ? "Edit Exam" : "Schedule Exam"}</h2>
-        {isEditing && (
-          <button
-            type="button"
-            className="btn btn-secondary"
-            onClick={onCancel}
-            disabled={isSubmitting}
-          >
-            Cancel Edit
-          </button>
-        )}
+    <form className="sheet sheet-official" onSubmit={handleSubmit} noValidate>
+      <div className="sheet-header">
+        <h2>{isEditing ? "Edit examination" : "Schedule examination"}</h2>
+        <button
+          type="button"
+          className="btn btn-small btn-secondary"
+          onClick={onCancel}
+          disabled={isSubmitting}
+        >
+          Close
+        </button>
       </div>
 
       <div className="form-grid">
         <div className="form-group">
-          <label htmlFor="exam-title">Exam Title</label>
+          <label htmlFor="exam-title">Exam title</label>
           <input
             id="exam-title"
             name="title"
             type="text"
+            className={errors.title ? "input-invalid" : ""}
             value={formData.title}
             onChange={handleChange}
             placeholder="e.g. Midterm Examination"
@@ -151,14 +151,17 @@ function ExamForm({
           <select
             id="exam-subject"
             name="subject"
-            className="filter-select"
+            className={
+              errors.subject ? "filter-select input-invalid" : "filter-select"
+            }
             value={formData.subject}
             onChange={handleChange}
           >
-            <option value="">Select Subject</option>
+            <option value="">Select subject</option>
             {subjects.map((subj) => (
               <option key={subj._id} value={subj._id}>
-                {subj.code} - {subj.name} ({subj.department}, Sem {subj.semester})
+                {subj.code} — {subj.name} ({subj.department}, Sem{" "}
+                {subj.semester})
               </option>
             ))}
           </select>
@@ -168,11 +171,12 @@ function ExamForm({
         </div>
 
         <div className="form-group">
-          <label htmlFor="exam-date">Date</label>
+          <label htmlFor="exam-date">Exam date</label>
           <input
             id="exam-date"
             name="date"
             type="date"
+            className={errors.date ? "input-invalid" : ""}
             value={formData.date}
             onChange={handleChange}
           />
@@ -180,11 +184,12 @@ function ExamForm({
         </div>
 
         <div className="form-group">
-          <label htmlFor="exam-time">Start Time</label>
+          <label htmlFor="exam-time">Start time</label>
           <input
             id="exam-time"
             name="startTime"
             type="time"
+            className={errors.startTime ? "input-invalid" : ""}
             value={formData.startTime}
             onChange={handleChange}
           />
@@ -200,6 +205,7 @@ function ExamForm({
             name="durationMinutes"
             type="number"
             min="1"
+            className={errors.durationMinutes ? "input-invalid" : ""}
             value={formData.durationMinutes}
             onChange={handleChange}
           />
@@ -209,12 +215,13 @@ function ExamForm({
         </div>
 
         <div className="form-group">
-          <label htmlFor="exam-max">Maximum Marks</label>
+          <label htmlFor="exam-max">Maximum marks</label>
           <input
             id="exam-max"
             name="maxMarks"
             type="number"
             min="1"
+            className={errors.maxMarks ? "input-invalid" : ""}
             value={formData.maxMarks}
             onChange={handleChange}
           />
@@ -224,12 +231,13 @@ function ExamForm({
         </div>
 
         <div className="form-group">
-          <label htmlFor="exam-pass">Passing Marks</label>
+          <label htmlFor="exam-pass">Passing marks</label>
           <input
             id="exam-pass"
             name="passMarks"
             type="number"
             min="0"
+            className={errors.passMarks ? "input-invalid" : ""}
             value={formData.passMarks}
             onChange={handleChange}
           />
@@ -247,11 +255,19 @@ function ExamForm({
         >
           {isSubmitting
             ? isEditing
-              ? "Updating..."
-              : "Scheduling..."
+              ? "Saving changes..."
+              : "Scheduling exam..."
             : isEditing
-              ? "Update Exam"
-              : "Schedule Exam"}
+              ? "Save changes"
+              : "Save exam"}
+        </button>
+        <button
+          type="button"
+          className="btn btn-secondary"
+          onClick={onCancel}
+          disabled={isSubmitting}
+        >
+          Cancel
         </button>
       </div>
     </form>

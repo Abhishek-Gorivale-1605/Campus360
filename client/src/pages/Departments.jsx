@@ -20,6 +20,7 @@ function Departments() {
   const [departments, setDepartments] = useState([]);
   const [search, setSearch] = useState("");
   const [editingDepartment, setEditingDepartment] = useState(null);
+  const [showForm, setShowForm] = useState(false);
   const [formData, setFormData] = useState(EMPTY_FORM);
   const [errors, setErrors] = useState({});
 
@@ -38,7 +39,6 @@ function Departments() {
         const res = await api.get("/departments");
         const list = Array.isArray(res.data) ? res.data : [];
         setDepartments(list);
-        setSuccess(`Loaded ${list.length} department(s).`);
       } catch (err) {
         setError(getErrorMessage(err, "Failed to load departments."));
       } finally {
@@ -59,12 +59,15 @@ function Departments() {
 
   function startEdit(dept) {
     setEditingDepartment(dept);
+    setShowForm(true);
     setFormData({ name: dept.name || "", code: dept.code || "" });
     setErrors({});
+    setError("");
   }
 
   function cancelEdit() {
     setEditingDepartment(null);
+    setShowForm(false);
     setFormData(EMPTY_FORM);
     setErrors({});
   }
@@ -72,10 +75,10 @@ function Departments() {
   function validate() {
     const nextErrors = {};
     if (!formData.name.trim()) {
-      nextErrors.name = "Department name is required.";
+      nextErrors.name = "Enter the department name.";
     }
     if (!formData.code.trim()) {
-      nextErrors.code = "Department code is required.";
+      nextErrors.code = "Enter a short department code, such as CSE.";
     }
     setErrors(nextErrors);
     return Object.keys(nextErrors).length === 0;
@@ -104,14 +107,14 @@ function Departments() {
           prev.map((d) => (d._id === editingDepartment._id ? res.data : d))
         );
         cancelEdit();
-        setSuccess("Department updated successfully.");
+        setSuccess("Department saved.");
       } else {
         const res = await api.post("/departments", payload);
         setDepartments((prev) =>
           [...prev, res.data].sort((a, b) => a.name.localeCompare(b.name))
         );
-        setFormData(EMPTY_FORM);
-        setSuccess("Department added successfully.");
+        cancelEdit();
+        setSuccess("Department saved.");
       }
     } catch (err) {
       setError(
@@ -143,7 +146,7 @@ function Departments() {
       if (editingDepartment && editingDepartment._id === dept._id) {
         cancelEdit();
       }
-      setSuccess("Department deleted successfully.");
+      setSuccess("Department deleted.");
     } catch (err) {
       setError(getErrorMessage(err, "Failed to delete department."));
     } finally {
@@ -161,19 +164,38 @@ function Departments() {
   });
 
   return (
-    <div className="students-page">
+    <div>
       <div className="page-header">
-        <h1>Departments</h1>
-        <p>Manage academic departments and department codes.</p>
+        <div className="page-header-copy">
+          <h1>Departments</h1>
+          <p>
+            {isAdmin
+              ? "Manage academic departments and official department codes."
+              : "Browse recognized academic departments."}
+          </p>
+        </div>
+        {isAdmin && !showForm && (
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={() => {
+              setEditingDepartment(null);
+              setFormData(EMPTY_FORM);
+              setErrors({});
+              setShowForm(true);
+              setError("");
+            }}
+          >
+            + Add department
+          </button>
+        )}
       </div>
 
       {isLoading && (
         <div className="alert alert-info">Loading departments...</div>
       )}
       {isSubmitting && (
-        <div className="alert alert-info">
-          {editingDepartment ? "Updating department..." : "Adding department..."}
-        </div>
+        <div className="alert alert-info">Saving department...</div>
       )}
       {deletingId && (
         <div className="alert alert-info">Deleting department...</div>
@@ -181,29 +203,34 @@ function Departments() {
       {error && <div className="alert alert-error">{error}</div>}
       {success && <div className="alert alert-success">{success}</div>}
 
-      {isAdmin && (
-        <form className="card form-card" onSubmit={handleSubmit} noValidate>
-          <div className="card-header">
-            <h2>{editingDepartment ? "Edit Department" : "Add Department"}</h2>
-            {editingDepartment && (
-              <button
-                type="button"
-                className="btn btn-secondary"
-                onClick={cancelEdit}
-                disabled={isSubmitting}
-              >
-                Cancel Edit
-              </button>
-            )}
+      {isAdmin && showForm && (
+        <form
+          className="sheet sheet-official"
+          onSubmit={handleSubmit}
+          noValidate
+        >
+          <div className="sheet-header">
+            <h2>
+              {editingDepartment ? "Edit department" : "Add new department"}
+            </h2>
+            <button
+              type="button"
+              className="btn btn-small btn-secondary"
+              onClick={cancelEdit}
+              disabled={isSubmitting}
+            >
+              Close
+            </button>
           </div>
 
           <div className="form-grid">
             <div className="form-group">
-              <label htmlFor="dept-name">Department Name</label>
+              <label htmlFor="dept-name">Department name</label>
               <input
                 id="dept-name"
                 name="name"
                 type="text"
+                className={errors.name ? "input-invalid" : ""}
                 value={formData.name}
                 onChange={handleChange}
                 placeholder="e.g. Computer Science"
@@ -214,11 +241,12 @@ function Departments() {
             </div>
 
             <div className="form-group">
-              <label htmlFor="dept-code">Department Code</label>
+              <label htmlFor="dept-code">Department code</label>
               <input
                 id="dept-code"
                 name="code"
                 type="text"
+                className={errors.code ? "input-invalid" : ""}
                 value={formData.code}
                 onChange={handleChange}
                 placeholder="e.g. CSE"
@@ -237,23 +265,31 @@ function Departments() {
             >
               {isSubmitting
                 ? editingDepartment
-                  ? "Updating..."
-                  : "Adding..."
+                  ? "Saving changes..."
+                  : "Saving department..."
                 : editingDepartment
-                  ? "Update Department"
-                  : "Add Department"}
+                  ? "Save changes"
+                  : "Save department"}
+            </button>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={cancelEdit}
+              disabled={isSubmitting}
+            >
+              Cancel
             </button>
           </div>
         </form>
       )}
 
-      <section className="card">
+      <section className="sheet">
         <div className="table-toolbar">
-          <h2>Department List ({filtered.length})</h2>
+          <h2>Department directory ({filtered.length})</h2>
           <input
             type="text"
             className="search-input"
-            placeholder="Search by name or code..."
+            placeholder="Search name or code..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             aria-label="Search departments by name or code"
@@ -261,14 +297,16 @@ function Departments() {
         </div>
 
         {filtered.length === 0 ? (
-          <p className="empty-state">No departments found.</p>
+          <p className="empty-state">
+            No departments match your search, or none have been added yet.
+          </p>
         ) : (
           <div className="table-wrapper">
-            <table className="student-table">
+            <table className="ledger-table">
               <thead>
                 <tr>
                   <th>Code</th>
-                  <th>Department Name</th>
+                  <th>Department name</th>
                   {isAdmin && <th>Actions</th>}
                 </tr>
               </thead>
@@ -277,7 +315,9 @@ function Departments() {
                   const isDeleting = deletingId === dept._id;
                   return (
                     <tr key={dept._id}>
-                      <td>{dept.code}</td>
+                      <td className="col-mono">
+                        <span className="badge badge-neutral">{dept.code}</span>
+                      </td>
                       <td>{dept.name}</td>
                       {isAdmin && (
                         <td className="actions-cell">

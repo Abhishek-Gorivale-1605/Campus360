@@ -23,6 +23,7 @@ function Subjects() {
   const [departmentFilter, setDepartmentFilter] = useState("");
   const [semesterFilter, setSemesterFilter] = useState("");
   const [editingSubject, setEditingSubject] = useState(null);
+  const [showForm, setShowForm] = useState(false);
 
   const [isLoading, setIsLoading] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -49,7 +50,6 @@ function Subjects() {
         if (facultyRes) {
           setFacultyList(Array.isArray(facultyRes.data) ? facultyRes.data : []);
         }
-        setSuccess(`Loaded ${list.length} subject(s).`);
       } catch (err) {
         setError(getErrorMessage(err, "Failed to load subjects."));
       } finally {
@@ -76,23 +76,23 @@ function Subjects() {
           prev.map((item) => ((item._id || item.id) === id ? updated : item))
         );
         setEditingSubject(null);
-        setSuccess("Subject updated successfully.");
+        setShowForm(false);
+        setSuccess("Subject saved.");
       } else {
         const response = await api.post("/subjects", formValues);
         const created =
           response.data?.subject || response.data?.data || response.data;
 
         setSubjects((prev) => [created, ...prev]);
-        setSuccess("Subject added successfully.");
+        setShowForm(false);
+        setSuccess("Subject saved.");
       }
       return true;
     } catch (err) {
       setError(
         getErrorMessage(
           err,
-          editingSubject
-            ? "Failed to update subject."
-            : "Failed to add subject."
+          editingSubject ? "Failed to update subject." : "Failed to add subject."
         )
       );
       return false;
@@ -120,8 +120,9 @@ function Subjects() {
 
       if (editingSubject && (editingSubject._id || editingSubject.id) === id) {
         setEditingSubject(null);
+        setShowForm(false);
       }
-      setSuccess("Subject deleted successfully.");
+      setSuccess("Subject deleted.");
     } catch (err) {
       setError(getErrorMessage(err, "Failed to delete subject."));
     } finally {
@@ -147,38 +148,58 @@ function Subjects() {
   });
 
   return (
-    <div className="students-page">
+    <div>
       <div className="page-header">
-        <h1>Subjects</h1>
-        <p>Manage course subjects, codes, credits, and assigned faculty.</p>
+        <div className="page-header-copy">
+          <h1>Subjects</h1>
+          <p>
+            {isAdmin
+              ? "Manage course subjects, credits, and assigned faculty."
+              : "Browse registered subjects by department and semester."}
+          </p>
+        </div>
+        {isAdmin && !showForm && (
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={() => {
+              setEditingSubject(null);
+              setShowForm(true);
+              setError("");
+            }}
+          >
+            + Add subject
+          </button>
+        )}
       </div>
 
       {isLoading && <div className="alert alert-info">Loading subjects...</div>}
       {isSubmitting && (
-        <div className="alert alert-info">
-          {editingSubject ? "Updating subject..." : "Adding subject..."}
-        </div>
+        <div className="alert alert-info">Saving subject record...</div>
       )}
       {deletingId && (
-        <div className="alert alert-info">Deleting subject...</div>
+        <div className="alert alert-info">Deleting subject record...</div>
       )}
       {error && <div className="alert alert-error">{error}</div>}
       {success && <div className="alert alert-success">{success}</div>}
 
-      {isAdmin && (
+      {isAdmin && showForm && (
         <SubjectForm
           key={editingSubject ? editingSubject._id || editingSubject.id : "add"}
           facultyList={facultyList}
           initialData={editingSubject}
           onSubmit={handleFormSubmit}
-          onCancel={() => setEditingSubject(null)}
+          onCancel={() => {
+            setEditingSubject(null);
+            setShowForm(false);
+          }}
           isSubmitting={isSubmitting}
         />
       )}
 
-      <section className="card">
+      <section className="sheet">
         <div className="table-toolbar">
-          <h2>Subject List ({filteredSubjects.length})</h2>
+          <h2>Course catalog ({filteredSubjects.length})</h2>
           <div className="filter-controls">
             <select
               className="filter-select"
@@ -186,7 +207,7 @@ function Subjects() {
               onChange={(e) => setDepartmentFilter(e.target.value)}
               aria-label="Filter subjects by department"
             >
-              <option value="">All Departments</option>
+              <option value="">All departments</option>
               {departments.map((dept) => (
                 <option key={dept} value={dept}>
                   {dept}
@@ -200,7 +221,7 @@ function Subjects() {
               onChange={(e) => setSemesterFilter(e.target.value)}
               aria-label="Filter subjects by semester"
             >
-              <option value="">All Semesters</option>
+              <option value="">All semesters</option>
               {[1, 2, 3, 4, 5, 6, 7, 8].map((sem) => (
                 <option key={sem} value={String(sem)}>
                   Semester {sem}
@@ -211,7 +232,7 @@ function Subjects() {
             <input
               type="text"
               className="search-input"
-              placeholder="Search by name or code..."
+              placeholder="Search name or code..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               aria-label="Search subjects by name or code"
@@ -221,7 +242,11 @@ function Subjects() {
 
         <SubjectTable
           subjects={filteredSubjects}
-          onEdit={(subject) => setEditingSubject(subject)}
+          onEdit={(subject) => {
+            setEditingSubject(subject);
+            setShowForm(true);
+            setError("");
+          }}
           onDelete={handleDelete}
           deletingId={deletingId}
           canEdit={isAdmin}

@@ -19,12 +19,13 @@ function Login() {
   function validate() {
     const nextErrors = {};
     if (!email.trim()) {
-      nextErrors.email = "Email is required.";
+      nextErrors.email = "Enter your institutional email address.";
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      nextErrors.email = "Enter a valid email address.";
+      nextErrors.email =
+        "Enter a valid email address, such as name@campus360.edu.";
     }
     if (!password) {
-      nextErrors.password = "Password is required.";
+      nextErrors.password = "Enter your password.";
     }
     setErrors(nextErrors);
     return Object.keys(nextErrors).length === 0;
@@ -44,7 +45,7 @@ function Login() {
       setApiError(
         err?.response?.data?.message ||
           err?.message ||
-          "Login failed. Check your credentials."
+          "Sign-in failed. Check your email and password."
       );
     } finally {
       setIsSubmitting(false);
@@ -52,59 +53,117 @@ function Login() {
   }
 
   return (
-    <section className="card login-card">
-      <h1>Login to Campus360</h1>
-      <p className="muted-text">
-        Sign in with your Admin, Faculty, or Student account.
-      </p>
+    <section className="login-portal" aria-labelledby="login-heading">
+      <div className="login-aside">
+        <div>
+          <div className="login-crest-row">
+            <div className="brand-crest" aria-hidden="true">
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
+                <path d="M6 12v5c3 3 9 3 12 0v-5" />
+              </svg>
+            </div>
+            <div>
+              <div className="login-brand">Campus360</div>
+              <div className="login-office-label">
+                Academic &amp; Examination Office
+              </div>
+            </div>
+          </div>
 
-      {isSubmitting && <div className="alert alert-info">Signing in...</div>}
-      {apiError && <div className="alert alert-error">{apiError}</div>}
-
-      <form onSubmit={handleSubmit} noValidate>
-        <div className="form-group">
-          <label htmlFor="login-email">Email</label>
-          <input
-            id="login-email"
-            type="email"
-            value={email}
-            onChange={(e) => {
-              setEmail(e.target.value);
-              if (errors.email) setErrors((prev) => ({ ...prev, email: "" }));
-            }}
-            placeholder="e.g. admin@campus360.edu"
-          />
-          {errors.email && <span className="field-error">{errors.email}</span>}
+          <p className="login-aside-copy">
+            Centralized portal for student enrollment, subject allocation,
+            daily attendance registers, examination schedules, and academic
+            transcripts.
+          </p>
         </div>
 
-        <div className="form-group" style={{ marginTop: "0.9rem" }}>
-          <label htmlFor="login-password">Password</label>
-          <input
-            id="login-password"
-            type="password"
-            value={password}
-            onChange={(e) => {
-              setPassword(e.target.value);
-              if (errors.password)
-                setErrors((prev) => ({ ...prev, password: "" }));
-            }}
-            placeholder="Enter your password"
-          />
-          {errors.password && (
-            <span className="field-error">{errors.password}</span>
-          )}
-        </div>
+        <ul className="login-role-list">
+          <li>
+            <strong>Students</strong> — View attendance registers, exam
+            timetables, hall tickets, and report cards.
+          </li>
+          <li>
+            <strong>Faculty</strong> — Record class attendance, enter exam
+            marks, and post announcements.
+          </li>
+          <li>
+            <strong>Administrators</strong> — Manage academic records,
+            departments, examinations, and user accounts.
+          </li>
+        </ul>
+      </div>
 
-        <div className="form-actions">
-          <button
-            type="submit"
-            className="btn btn-primary"
-            disabled={isSubmitting}
-          >
-            {isSubmitting ? "Signing in..." : "Login"}
-          </button>
-        </div>
-      </form>
+      <div className="login-form-panel">
+        <h1 id="login-heading">Sign in</h1>
+        <p className="login-subtitle">
+          Use your institutional Campus360 email and password.
+        </p>
+
+        {isSubmitting && <div className="alert alert-info">Signing in...</div>}
+        {apiError && <div className="alert alert-error">{apiError}</div>}
+
+        <form onSubmit={handleSubmit} noValidate>
+          <div className="form-group">
+            <label htmlFor="login-email">Email address</label>
+            <input
+              id="login-email"
+              type="email"
+              autoComplete="email"
+              className={errors.email ? "input-invalid" : ""}
+              value={email}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                if (errors.email) setErrors((prev) => ({ ...prev, email: "" }));
+              }}
+              placeholder="name@campus360.edu"
+            />
+            {errors.email && (
+              <span className="field-error">{errors.email}</span>
+            )}
+          </div>
+
+          <div className="form-group" style={{ marginTop: "0.95rem" }}>
+            <label htmlFor="login-password">Password</label>
+            <input
+              id="login-password"
+              type="password"
+              autoComplete="current-password"
+              className={errors.password ? "input-invalid" : ""}
+              value={password}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                if (errors.password)
+                  setErrors((prev) => ({ ...prev, password: "" }));
+              }}
+              placeholder="Enter your password"
+            />
+            {errors.password && (
+              <span className="field-error">{errors.password}</span>
+            )}
+          </div>
+
+          <div className="form-actions">
+            <button
+              type="submit"
+              className="btn btn-primary"
+              style={{ width: "100%", padding: "0.6rem 1rem" }}
+              disabled={isSubmitting}
+            >
+              {isSubmitting ? "Signing in..." : "Sign in"}
+            </button>
+          </div>
+        </form>
+      </div>
     </section>
   );
 }

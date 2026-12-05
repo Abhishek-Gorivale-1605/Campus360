@@ -2,22 +2,23 @@ function SubjectTable({ subjects, onEdit, onDelete, deletingId, canEdit }) {
   if (subjects.length === 0) {
     return (
       <p className="empty-state">
-        No subjects found. Add a subject or adjust your filters.
+        No subjects match your current search or filter. Adjust your filters or
+        add a subject.
       </p>
     );
   }
 
   return (
     <div className="table-wrapper">
-      <table className="student-table">
+      <table className="ledger-table">
         <thead>
           <tr>
             <th>Code</th>
-            <th>Name</th>
+            <th>Subject name</th>
             <th>Department</th>
-            <th>Semester</th>
-            <th>Credits</th>
-            <th>Assigned Faculty</th>
+            <th className="col-num">Semester</th>
+            <th className="col-num">Credits</th>
+            <th>Assigned faculty</th>
             {canEdit && <th>Actions</th>}
           </tr>
         </thead>
@@ -28,11 +29,13 @@ function SubjectTable({ subjects, onEdit, onDelete, deletingId, canEdit }) {
 
             return (
               <tr key={subjectId}>
-                <td>{subject.code}</td>
+                <td className="col-mono">
+                  <span className="badge badge-neutral">{subject.code}</span>
+                </td>
                 <td>{subject.name}</td>
                 <td>{subject.department}</td>
-                <td>{subject.semester}</td>
-                <td>{subject.credits}</td>
+                <td className="col-num">{subject.semester}</td>
+                <td className="col-num">{subject.credits}</td>
                 <td>{subject.faculty?.name || subject.facultyName || "—"}</td>
                 {canEdit && (
                   <td className="actions-cell">

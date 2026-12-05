@@ -24,6 +24,7 @@ function Users() {
   const [users, setUsers] = useState([]);
   const [students, setStudents] = useState([]);
   const [facultyList, setFacultyList] = useState([]);
+  const [showForm, setShowForm] = useState(false);
   const [formData, setFormData] = useState(EMPTY_FORM);
   const [errors, setErrors] = useState({});
 
@@ -67,15 +68,16 @@ function Users() {
   function validate() {
     const nextErrors = {};
     if (!formData.name.trim()) {
-      nextErrors.name = "Name is required.";
+      nextErrors.name = "Enter the account holder's full name.";
     }
     if (!formData.email.trim()) {
-      nextErrors.email = "Email is required.";
+      nextErrors.email = "Enter an institutional email address.";
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())) {
-      nextErrors.email = "Enter a valid email address.";
+      nextErrors.email =
+        "Enter a valid email address, such as name@campus360.edu.";
     }
     if (!formData.password) {
-      nextErrors.password = "Password is required.";
+      nextErrors.password = "Enter an initial password.";
     } else if (formData.password.length < 6) {
       nextErrors.password = "Password must be at least 6 characters.";
     }
@@ -109,7 +111,8 @@ function Users() {
       const res = await api.post("/auth/users", payload);
       setUsers((prev) => [res.data, ...prev]);
       setFormData(EMPTY_FORM);
-      setSuccess(`Created ${res.data.role} account for ${res.data.email}.`);
+      setShowForm(false);
+      setSuccess(`User account saved (${res.data.email}).`);
     } catch (err) {
       setError(getErrorMessage(err, "Failed to create user account."));
     } finally {
@@ -130,7 +133,7 @@ function Users() {
     try {
       await api.delete(`/auth/users/${targetUser._id}`);
       setUsers((prev) => prev.filter((u) => u._id !== targetUser._id));
-      setSuccess("User account deleted successfully.");
+      setSuccess("User account deleted.");
     } catch (err) {
       setError(getErrorMessage(err, "Failed to delete user."));
     } finally {
@@ -139,10 +142,28 @@ function Users() {
   }
 
   return (
-    <div className="students-page">
+    <div>
       <div className="page-header">
-        <h1>User Accounts</h1>
-        <p>Create and manage Admin, Faculty, and Student login accounts.</p>
+        <div className="page-header-copy">
+          <h1>User accounts</h1>
+          <p>
+            Create and manage Admin, Faculty, and Student portal credentials.
+          </p>
+        </div>
+        {!showForm && (
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={() => {
+              setFormData(EMPTY_FORM);
+              setErrors({});
+              setShowForm(true);
+              setError("");
+            }}
+          >
+            + Create user
+          </button>
+        )}
       </div>
 
       {isLoading && <div className="alert alert-info">Loading users...</div>}
@@ -153,144 +174,186 @@ function Users() {
       {error && <div className="alert alert-error">{error}</div>}
       {success && <div className="alert alert-success">{success}</div>}
 
-      <form className="card form-card" onSubmit={handleSubmit} noValidate>
-        <div className="card-header">
-          <h2>Create User Account</h2>
-        </div>
-
-        <div className="form-grid">
-          <div className="form-group">
-            <label htmlFor="user-name">Full Name</label>
-            <input
-              id="user-name"
-              name="name"
-              type="text"
-              value={formData.name}
-              onChange={handleChange}
-              placeholder="e.g. Dr. Meera Nair"
-            />
-            {errors.name && <span className="field-error">{errors.name}</span>}
-          </div>
-
-          <div className="form-group">
-            <label htmlFor="user-email">Email</label>
-            <input
-              id="user-email"
-              name="email"
-              type="email"
-              value={formData.email}
-              onChange={handleChange}
-              placeholder="e.g. meera@campus360.edu"
-            />
-            {errors.email && (
-              <span className="field-error">{errors.email}</span>
-            )}
-          </div>
-
-          <div className="form-group">
-            <label htmlFor="user-password">Password (min 6 chars)</label>
-            <input
-              id="user-password"
-              name="password"
-              type="password"
-              value={formData.password}
-              onChange={handleChange}
-              placeholder="Minimum 6 characters"
-            />
-            {errors.password && (
-              <span className="field-error">{errors.password}</span>
-            )}
-          </div>
-
-          <div className="form-group">
-            <label htmlFor="user-role">Role</label>
-            <select
-              id="user-role"
-              name="role"
-              className="filter-select"
-              value={formData.role}
-              onChange={handleChange}
+      {showForm && (
+        <form
+          className="sheet sheet-official"
+          onSubmit={handleSubmit}
+          noValidate
+        >
+          <div className="sheet-header">
+            <h2>Create user account</h2>
+            <button
+              type="button"
+              className="btn btn-small btn-secondary"
+              onClick={() => setShowForm(false)}
+              disabled={isSubmitting}
             >
-              <option value="student">Student</option>
-              <option value="faculty">Faculty</option>
-              <option value="admin">Admin</option>
-            </select>
+              Close
+            </button>
           </div>
 
-          {formData.role === "student" && (
+          <div className="form-grid">
             <div className="form-group">
-              <label htmlFor="user-student">Linked Student Profile</label>
-              <select
-                id="user-student"
-                name="profile"
-                className="filter-select"
-                value={formData.profile}
+              <label htmlFor="user-name">Full name</label>
+              <input
+                id="user-name"
+                name="name"
+                type="text"
+                className={errors.name ? "input-invalid" : ""}
+                value={formData.name}
                 onChange={handleChange}
-              >
-                <option value="">Select Student</option>
-                {students.map((st) => (
-                  <option key={st._id} value={st._id}>
-                    {st.rollNo} - {st.name}
-                  </option>
-                ))}
-              </select>
-              {errors.profile && (
-                <span className="field-error">{errors.profile}</span>
+                placeholder="e.g. Dr. Meera Nair"
+              />
+              {errors.name && (
+                <span className="field-error">{errors.name}</span>
               )}
             </div>
-          )}
 
-          {formData.role === "faculty" && (
             <div className="form-group">
-              <label htmlFor="user-faculty">Linked Faculty Profile</label>
-              <select
-                id="user-faculty"
-                name="profile"
-                className="filter-select"
-                value={formData.profile}
+              <label htmlFor="user-email">Email address</label>
+              <input
+                id="user-email"
+                name="email"
+                type="email"
+                className={errors.email ? "input-invalid" : ""}
+                value={formData.email}
                 onChange={handleChange}
-              >
-                <option value="">Select Faculty</option>
-                {facultyList.map((f) => (
-                  <option key={f._id} value={f._id}>
-                    {f.name} ({f.department})
-                  </option>
-                ))}
-              </select>
-              {errors.profile && (
-                <span className="field-error">{errors.profile}</span>
+                placeholder="e.g. meera@campus360.edu"
+              />
+              {errors.email && (
+                <span className="field-error">{errors.email}</span>
               )}
             </div>
-          )}
-        </div>
 
-        <div className="form-actions">
-          <button
-            type="submit"
-            className="btn btn-primary"
-            disabled={isSubmitting}
-          >
-            {isSubmitting ? "Creating..." : "Create User"}
-          </button>
-        </div>
-      </form>
+            <div className="form-group">
+              <label htmlFor="user-password">Password (min 6 chars)</label>
+              <input
+                id="user-password"
+                name="password"
+                type="password"
+                className={errors.password ? "input-invalid" : ""}
+                value={formData.password}
+                onChange={handleChange}
+                placeholder="Minimum 6 characters"
+              />
+              {errors.password && (
+                <span className="field-error">{errors.password}</span>
+              )}
+            </div>
 
-      <section className="card">
+            <div className="form-group">
+              <label htmlFor="user-role">Role</label>
+              <select
+                id="user-role"
+                name="role"
+                className="filter-select"
+                value={formData.role}
+                onChange={(e) => {
+                  setFormData((prev) => ({
+                    ...prev,
+                    role: e.target.value,
+                    profile: "",
+                  }));
+                  setErrors((prev) => ({ ...prev, profile: "" }));
+                }}
+              >
+                <option value="student">Student</option>
+                <option value="faculty">Faculty</option>
+                <option value="admin">Admin</option>
+              </select>
+            </div>
+
+            {formData.role === "student" && (
+              <div className="form-group">
+                <label htmlFor="user-student">Linked student profile</label>
+                <select
+                  id="user-student"
+                  name="profile"
+                  className={
+                    errors.profile
+                      ? "filter-select input-invalid"
+                      : "filter-select"
+                  }
+                  value={formData.profile}
+                  onChange={handleChange}
+                >
+                  <option value="">Select student</option>
+                  {students.map((st) => (
+                    <option key={st._id} value={st._id}>
+                      {st.rollNo} — {st.name}
+                    </option>
+                  ))}
+                </select>
+                {errors.profile && (
+                  <span className="field-error">{errors.profile}</span>
+                )}
+              </div>
+            )}
+
+            {formData.role === "faculty" && (
+              <div className="form-group">
+                <label htmlFor="user-faculty">Linked faculty profile</label>
+                <select
+                  id="user-faculty"
+                  name="profile"
+                  className={
+                    errors.profile
+                      ? "filter-select input-invalid"
+                      : "filter-select"
+                  }
+                  value={formData.profile}
+                  onChange={handleChange}
+                >
+                  <option value="">Select faculty</option>
+                  {facultyList.map((f) => (
+                    <option key={f._id} value={f._id}>
+                      {f.name} ({f.department})
+                    </option>
+                  ))}
+                </select>
+                {errors.profile && (
+                  <span className="field-error">{errors.profile}</span>
+                )}
+              </div>
+            )}
+          </div>
+
+          <div className="form-actions">
+            <button
+              type="submit"
+              className="btn btn-primary"
+              disabled={isSubmitting}
+            >
+              {isSubmitting ? "Creating account..." : "Create account"}
+            </button>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => setShowForm(false)}
+              disabled={isSubmitting}
+            >
+              Cancel
+            </button>
+          </div>
+        </form>
+      )}
+
+      <section className="sheet">
         <div className="table-toolbar">
-          <h2>All Users ({users.length})</h2>
+          <h2>Registered accounts ({users.length})</h2>
         </div>
 
         {users.length === 0 ? (
-          <p className="empty-state">No users found.</p>
+          <p className="empty-state">No user accounts found.</p>
         ) : (
           <div className="table-wrapper">
-            <table className="student-table">
+            <table className="ledger-table">
               <thead>
                 <tr>
                   <th>Name</th>
                   <th>Email</th>
                   <th>Role</th>
-                  <th>Linked Profile</th>
+                  <th className="col-mono">Linked profile</th>
                   <th>Actions</th>
                 </tr>
               </thead>
@@ -305,7 +368,9 @@ function Users() {
                       <td>
                         <span className="badge badge-info">{u.role}</span>
                       </td>
-                      <td>{u.profile ? String(u.profile) : "—"}</td>
+                      <td className="col-mono">
+                        {u.profile ? String(u.profile) : "—"}
+                      </td>
                       <td>
                         <button
                           type="button"
@@ -314,7 +379,7 @@ function Users() {
                           disabled={isSelf || isDeleting}
                         >
                           {isSelf
-                            ? "Current User"
+                            ? "Current session"
                             : isDeleting
                               ? "Deleting..."
                               : "Delete"}

@@ -21,20 +21,17 @@ function Marks() {
   const [exams, setExams] = useState([]);
   const [students, setStudents] = useState([]);
 
-  // Marks entry state
   const [selectedExamId, setSelectedExamId] = useState("");
   const [marksInputs, setMarksInputs] = useState({});
   const [savedResultsMap, setSavedResultsMap] = useState({});
   const [rowErrors, setRowErrors] = useState({});
   const [savingStudentId, setSavingStudentId] = useState("");
 
-  // Student results view state
   const [selectedStudentId, setSelectedStudentId] = useState(() =>
     user?.role === "student" ? user.profile || "" : ""
   );
   const [studentReport, setStudentReport] = useState(null);
 
-  // Loading & feedback state
   const [isLoadingMeta, setIsLoadingMeta] = useState(false);
   const [isLoadingMarks, setIsLoadingMarks] = useState(false);
   const [isLoadingStudent, setIsLoadingStudent] = useState(false);
@@ -170,10 +167,14 @@ function Marks() {
     const raw = marksInputs[student._id];
     const numeric = Number(raw);
 
-    if (raw === undefined || String(raw).trim() === "" || Number.isNaN(numeric)) {
+    if (
+      raw === undefined ||
+      String(raw).trim() === "" ||
+      Number.isNaN(numeric)
+    ) {
       setRowErrors((prev) => ({
         ...prev,
-        [student._id]: "Enter a valid number.",
+        [student._id]: "Enter a numeric mark.",
       }));
       return;
     }
@@ -181,7 +182,7 @@ function Marks() {
     if (numeric < 0 || numeric > selectedExam.maxMarks) {
       setRowErrors((prev) => ({
         ...prev,
-        [student._id]: `Must be between 0 and ${selectedExam.maxMarks}.`,
+        [student._id]: `Enter a value between 0 and ${selectedExam.maxMarks}.`,
       }));
       return;
     }
@@ -199,7 +200,7 @@ function Marks() {
 
       setSavedResultsMap((prev) => ({ ...prev, [student._id]: res.data }));
       setSuccess(
-        `Saved marks for ${student.name} (${res.data.grade} - ${res.data.status}).`
+        `Marks saved for ${student.name} (${res.data.grade} · ${res.data.status}).`
       );
 
       if (selectedStudentId === student._id) {
@@ -216,36 +217,45 @@ function Marks() {
   const effectiveTab = isStudent ? "results" : activeTab;
 
   return (
-    <div className="students-page">
+    <div>
       <div className="page-header">
-        <h1>Marks &amp; Results</h1>
-        <p>
-          {isStudent
-            ? "View your examination marks, percentages, grades, and overall result."
-            : "Enter examination marks, compute grades automatically, and view student result cards."}
-        </p>
+        <div className="page-header-copy">
+          <h1>Marks &amp; Results</h1>
+          <p>
+            {isStudent
+              ? "Official examination results, SGPA summary, and printable report card."
+              : "Record examination marks, compute grades, and generate student report cards."}
+          </p>
+        </div>
       </div>
 
       {!isStudent && (
         <div className="tab-bar" role="tablist" aria-label="Marks views">
           <button
             type="button"
+            role="tab"
+            aria-selected={activeTab === "entry"}
             className={activeTab === "entry" ? "tab-btn active" : "tab-btn"}
             onClick={() => setActiveTab("entry")}
           >
-            Marks Entry Sheet
+            Marks entry sheet
           </button>
           <button
             type="button"
+            role="tab"
+            aria-selected={activeTab === "results"}
             className={activeTab === "results" ? "tab-btn active" : "tab-btn"}
             onClick={() => setActiveTab("results")}
           >
-            Student Results
+            Student report card
           </button>
         </div>
       )}
 
-      {(isLoadingMeta || isLoadingMarks || savingStudentId || isLoadingStudent) && (
+      {(isLoadingMeta ||
+        isLoadingMarks ||
+        savingStudentId ||
+        isLoadingStudent) && (
         <div className="alert alert-info">
           {savingStudentId ? "Saving marks..." : "Loading marks data..."}
         </div>
@@ -254,18 +264,18 @@ function Marks() {
       {success && <div className="alert alert-success">{success}</div>}
 
       {isStudent && !user?.profile && (
-        <section className="card">
+        <section className="sheet">
           <p className="empty-state">
             Your login account is not linked to a student profile yet. Ask an
-            Admin to link your account on the Users page.
+            administrator to link your account on the Users page.
           </p>
         </section>
       )}
 
       {effectiveTab === "entry" && (
-        <section className="card">
+        <section className="sheet sheet-official">
           <div className="table-toolbar">
-            <h2>Enter / Edit Marks</h2>
+            <h2>Enter or update marks</h2>
             <div className="filter-controls">
               <select
                 className="filter-select"
@@ -276,7 +286,7 @@ function Marks() {
                 }}
                 aria-label="Select exam for marks entry"
               >
-                <option value="">Select Exam</option>
+                <option value="">Select exam</option>
                 {exams.map((exam) => (
                   <option key={exam._id} value={exam._id}>
                     {exam.title} — {exam.subject?.code} ({exam.date})
@@ -324,10 +334,10 @@ function Marks() {
             <p className="muted-text">
               Subject:{" "}
               <strong>
-                {selectedExam.subject?.code} - {selectedExam.subject?.name}
+                {selectedExam.subject?.code} — {selectedExam.subject?.name}
               </strong>{" "}
-              | Department: <strong>{selectedExam.subject?.department}</strong>{" "}
-              (Sem {selectedExam.subject?.semester}) | Passing:{" "}
+              · {selectedExam.subject?.department} (Sem{" "}
+              {selectedExam.subject?.semester}) · Passing:{" "}
               <strong>{selectedExam.passMarks}</strong> / Max:{" "}
               <strong>{selectedExam.maxMarks}</strong>
             </p>
@@ -336,18 +346,18 @@ function Marks() {
           {matchingStudents.length === 0 ? (
             <p className="empty-state">
               {exams.length === 0
-                ? "Schedule an exam first on the Exams page."
+                ? "Schedule an exam on the Exams page before entering marks."
                 : "No students match this exam's department and semester."}
             </p>
           ) : (
             <div className="table-wrapper">
-              <table className="student-table">
+              <table className="ledger-table">
                 <thead>
                   <tr>
                     <th>Roll No</th>
-                    <th>Student Name</th>
-                    <th>Marks Obtained (0–{selectedExam?.maxMarks})</th>
-                    <th>Percentage</th>
+                    <th>Student name</th>
+                    <th>Marks (0–{selectedExam?.maxMarks})</th>
+                    <th className="col-num">Percentage</th>
                     <th>Grade</th>
                     <th>Result</th>
                     <th>Action</th>
@@ -357,9 +367,15 @@ function Marks() {
                   {matchingStudents.map((student) => {
                     const saved = savedResultsMap[student._id];
                     const isSavingRow = savingStudentId === student._id;
+                    const hasRowError = Boolean(rowErrors[student._id]);
+
                     return (
                       <tr key={student._id}>
-                        <td>{student.rollNo}</td>
+                        <td className="col-mono">
+                          <span className="badge badge-neutral">
+                            {student.rollNo}
+                          </span>
+                        </td>
                         <td>{student.name}</td>
                         <td>
                           <div className="marks-input-wrap">
@@ -367,7 +383,11 @@ function Marks() {
                               type="number"
                               min="0"
                               max={selectedExam?.maxMarks}
-                              className="marks-input"
+                              className={
+                                hasRowError
+                                  ? "marks-input input-invalid"
+                                  : "marks-input"
+                              }
                               value={marksInputs[student._id] ?? ""}
                               onChange={(e) =>
                                 handleMarkInputChange(
@@ -375,17 +395,33 @@ function Marks() {
                                   e.target.value
                                 )
                               }
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter") {
+                                  e.preventDefault();
+                                  handleSaveStudentMark(student);
+                                }
+                              }}
                               aria-label={`Marks for ${student.name}`}
                             />
-                            {rowErrors[student._id] && (
+                            {hasRowError && (
                               <span className="field-error">
                                 {rowErrors[student._id]}
                               </span>
                             )}
                           </div>
                         </td>
-                        <td>{saved ? `${saved.percentage}%` : "—"}</td>
-                        <td>{saved ? saved.grade : "—"}</td>
+                        <td className="col-num">
+                          {saved ? `${saved.percentage}%` : "—"}
+                        </td>
+                        <td>
+                          {saved ? (
+                            <span className="badge badge-neutral">
+                              {saved.grade}
+                            </span>
+                          ) : (
+                            "—"
+                          )}
+                        </td>
                         <td>
                           {saved ? (
                             <span
@@ -426,9 +462,9 @@ function Marks() {
       )}
 
       {effectiveTab === "results" && (!isStudent || user?.profile) && (
-        <section className="card printable-report">
+        <section className="sheet sheet-official printable-report">
           <div className="table-toolbar no-print">
-            <h2>{isStudent ? "My Results" : "Student Results"}</h2>
+            <h2>{isStudent ? "My report card" : "Student report card"}</h2>
             <div className="filter-controls">
               {!isStudent && (
                 <select
@@ -437,10 +473,10 @@ function Marks() {
                   onChange={(e) => setSelectedStudentId(e.target.value)}
                   aria-label="Select student for results"
                 >
-                  <option value="">Select Student</option>
+                  <option value="">Select student</option>
                   {students.map((st) => (
                     <option key={st._id} value={st._id}>
-                      {st.rollNo} - {st.name}
+                      {st.rollNo} — {st.name}
                     </option>
                   ))}
                 </select>
@@ -487,7 +523,7 @@ function Marks() {
                     className="btn btn-primary"
                     onClick={() => window.print()}
                   >
-                    Print Report Card
+                    Print report card
                   </button>
                 </>
               )}
@@ -496,30 +532,30 @@ function Marks() {
 
           {!studentReport || studentReport.results.length === 0 ? (
             <p className="empty-state">
-              No marks recorded for the selected student yet.
+              No examination marks have been recorded for this student yet.
             </p>
           ) : (
             <>
               <div className="report-header">
                 <h3>Campus360 — Academic Report Card</h3>
                 <p className="muted-text" style={{ marginBottom: 0 }}>
-                  <strong>{studentReport.student.name}</strong> (Roll No:{" "}
-                  {studentReport.student.rollNo}) •{" "}
-                  {studentReport.student.department}, Semester{" "}
+                  <strong>{studentReport.student.name}</strong> · Roll No:{" "}
+                  {studentReport.student.rollNo} ·{" "}
+                  {studentReport.student.department} · Semester{" "}
                   {studentReport.student.semester}
                 </p>
               </div>
 
               <div className="summary-grid">
                 <div className="summary-box">
-                  <span className="summary-label">Total Marks</span>
+                  <span className="summary-label">Total marks</span>
                   <strong>
                     {studentReport.summary.totalObtained} /{" "}
                     {studentReport.summary.totalMaxMarks}
                   </strong>
                 </div>
                 <div className="summary-box">
-                  <span className="summary-label">Overall Percentage</span>
+                  <span className="summary-label">Overall percentage</span>
                   <strong>{studentReport.summary.overallPercentage}%</strong>
                 </div>
                 <div className="summary-box">
@@ -529,7 +565,7 @@ function Marks() {
                   </strong>
                 </div>
                 <div className="summary-box">
-                  <span className="summary-label">Overall Status</span>
+                  <span className="summary-label">Overall result</span>
                   <span
                     className={
                       studentReport.summary.overallStatus === "Pass"
@@ -543,14 +579,14 @@ function Marks() {
               </div>
 
               <div className="table-wrapper">
-                <table className="student-table">
+                <table className="ledger-table">
                   <thead>
                     <tr>
                       <th>Exam</th>
                       <th>Subject</th>
-                      <th>Date</th>
-                      <th>Marks</th>
-                      <th>Percentage</th>
+                      <th className="col-mono">Date</th>
+                      <th className="col-num">Marks</th>
+                      <th className="col-num">Percentage</th>
                       <th>Grade</th>
                       <th>Result</th>
                     </tr>
@@ -561,16 +597,20 @@ function Marks() {
                         <td>{res.exam?.title}</td>
                         <td>
                           {res.exam?.subject
-                            ? `${res.exam.subject.code} - ${res.exam.subject.name}`
+                            ? `${res.exam.subject.code} — ${res.exam.subject.name}`
                             : "—"}
                         </td>
-                        <td>{res.exam?.date}</td>
-                        <td>
-                          {res.marksObtained} / {res.maxMarks} (Pass:{" "}
+                        <td className="col-mono">{res.exam?.date}</td>
+                        <td className="col-num">
+                          {res.marksObtained} / {res.maxMarks} (Pass{" "}
                           {res.passMarks})
                         </td>
-                        <td>{res.percentage}%</td>
-                        <td>{res.grade}</td>
+                        <td className="col-num">{res.percentage}%</td>
+                        <td>
+                          <span className="badge badge-neutral">
+                            {res.grade}
+                          </span>
+                        </td>
                         <td>
                           <span
                             className={
@@ -586,6 +626,11 @@ function Marks() {
                     ))}
                   </tbody>
                 </table>
+              </div>
+
+              <div className="signature-row">
+                <span>Student Signature</span>
+                <span>Controller of Examinations</span>
               </div>
             </>
           )}

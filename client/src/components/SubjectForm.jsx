@@ -55,18 +55,18 @@ function SubjectForm({
     const nextErrors = {};
 
     if (!formData.name.trim()) {
-      nextErrors.name = "Subject name is required.";
+      nextErrors.name = "Enter the subject name.";
     }
     if (!formData.code.trim()) {
-      nextErrors.code = "Subject code is required.";
+      nextErrors.code = "Enter a unique subject code, such as CS501.";
     }
     if (!formData.department.trim()) {
-      nextErrors.department = "Department is required.";
+      nextErrors.department = "Enter the department name.";
     }
 
     const semesterValue = Number(formData.semester);
     if (!String(formData.semester).trim()) {
-      nextErrors.semester = "Semester is required.";
+      nextErrors.semester = "Enter a semester from 1 to 8.";
     } else if (
       !Number.isInteger(semesterValue) ||
       semesterValue < 1 ||
@@ -77,7 +77,7 @@ function SubjectForm({
 
     const creditsValue = Number(formData.credits);
     if (!String(formData.credits).trim()) {
-      nextErrors.credits = "Credits are required.";
+      nextErrors.credits = "Enter credits from 1 to 10.";
     } else if (
       !Number.isInteger(creditsValue) ||
       creditsValue < 1 ||
@@ -117,28 +117,27 @@ function SubjectForm({
   const isEditing = Boolean(initialData);
 
   return (
-    <form className="card form-card" onSubmit={handleSubmit} noValidate>
-      <div className="card-header">
-        <h2>{isEditing ? "Edit Subject" : "Add Subject"}</h2>
-        {isEditing && (
-          <button
-            type="button"
-            className="btn btn-secondary"
-            onClick={onCancel}
-            disabled={isSubmitting}
-          >
-            Cancel Edit
-          </button>
-        )}
+    <form className="sheet sheet-official" onSubmit={handleSubmit} noValidate>
+      <div className="sheet-header">
+        <h2>{isEditing ? "Edit subject" : "Add new subject"}</h2>
+        <button
+          type="button"
+          className="btn btn-small btn-secondary"
+          onClick={onCancel}
+          disabled={isSubmitting}
+        >
+          Close
+        </button>
       </div>
 
       <div className="form-grid">
         <div className="form-group">
-          <label htmlFor="subject-name">Subject Name</label>
+          <label htmlFor="subject-name">Subject name</label>
           <input
             id="subject-name"
             name="name"
             type="text"
+            className={errors.name ? "input-invalid" : ""}
             value={formData.name}
             onChange={handleChange}
             placeholder="e.g. Web Technology"
@@ -147,11 +146,12 @@ function SubjectForm({
         </div>
 
         <div className="form-group">
-          <label htmlFor="subject-code">Subject Code</label>
+          <label htmlFor="subject-code">Subject code</label>
           <input
             id="subject-code"
             name="code"
             type="text"
+            className={errors.code ? "input-invalid" : ""}
             value={formData.code}
             onChange={handleChange}
             placeholder="e.g. CS501"
@@ -165,6 +165,7 @@ function SubjectForm({
             id="subject-department"
             name="department"
             type="text"
+            className={errors.department ? "input-invalid" : ""}
             value={formData.department}
             onChange={handleChange}
             placeholder="e.g. Computer Science"
@@ -175,13 +176,14 @@ function SubjectForm({
         </div>
 
         <div className="form-group">
-          <label htmlFor="subject-semester">Semester (1-8)</label>
+          <label htmlFor="subject-semester">Semester (1–8)</label>
           <input
             id="subject-semester"
             name="semester"
             type="number"
             min="1"
             max="8"
+            className={errors.semester ? "input-invalid" : ""}
             value={formData.semester}
             onChange={handleChange}
             placeholder="1 to 8"
@@ -192,13 +194,14 @@ function SubjectForm({
         </div>
 
         <div className="form-group">
-          <label htmlFor="subject-credits">Credits (1-10)</label>
+          <label htmlFor="subject-credits">Credits (1–10)</label>
           <input
             id="subject-credits"
             name="credits"
             type="number"
             min="1"
             max="10"
+            className={errors.credits ? "input-invalid" : ""}
             value={formData.credits}
             onChange={handleChange}
             placeholder="e.g. 4"
@@ -209,7 +212,7 @@ function SubjectForm({
         </div>
 
         <div className="form-group">
-          <label htmlFor="subject-faculty">Assigned Faculty</label>
+          <label htmlFor="subject-faculty">Assigned faculty</label>
           {facultyList.length > 0 ? (
             <select
               id="subject-faculty"
@@ -246,11 +249,19 @@ function SubjectForm({
         >
           {isSubmitting
             ? isEditing
-              ? "Updating..."
-              : "Adding..."
+              ? "Saving changes..."
+              : "Saving subject..."
             : isEditing
-              ? "Update Subject"
-              : "Add Subject"}
+              ? "Save changes"
+              : "Save subject"}
+        </button>
+        <button
+          type="button"
+          className="btn btn-secondary"
+          onClick={onCancel}
+          disabled={isSubmitting}
+        >
+          Cancel
         </button>
       </div>
     </form>

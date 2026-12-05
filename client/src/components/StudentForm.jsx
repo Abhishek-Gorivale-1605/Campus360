@@ -35,7 +35,6 @@ function StudentForm({ initialData, onSubmit, onCancel, isSubmitting }) {
     const { name, value } = event.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
 
-    // Clear the field error as soon as the user starts fixing it
     if (errors[name]) {
       setErrors((prev) => ({ ...prev, [name]: "" }));
     }
@@ -45,23 +44,23 @@ function StudentForm({ initialData, onSubmit, onCancel, isSubmitting }) {
     const nextErrors = {};
 
     if (!formData.name.trim()) {
-      nextErrors.name = "Name is required.";
+      nextErrors.name = "Enter the student's full name.";
     }
     if (!formData.rollNo.trim()) {
-      nextErrors.rollNo = "Roll number is required.";
+      nextErrors.rollNo = "Enter a unique roll number.";
     }
     if (!formData.email.trim()) {
-      nextErrors.email = "Email is required.";
+      nextErrors.email = "Enter an email address.";
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())) {
-      nextErrors.email = "Enter a valid email address.";
+      nextErrors.email = "Enter a valid email address, such as name@college.edu.";
     }
     if (!formData.department.trim()) {
-      nextErrors.department = "Department is required.";
+      nextErrors.department = "Enter the student's department.";
     }
 
     const semesterValue = Number(formData.semester);
     if (!String(formData.semester).trim()) {
-      nextErrors.semester = "Semester is required.";
+      nextErrors.semester = "Enter a semester between 1 and 8.";
     } else if (
       !Number.isInteger(semesterValue) ||
       semesterValue < 1 ||
@@ -71,9 +70,9 @@ function StudentForm({ initialData, onSubmit, onCancel, isSubmitting }) {
     }
 
     if (!formData.phone.trim()) {
-      nextErrors.phone = "Phone number is required.";
+      nextErrors.phone = "Enter a 10-digit phone number.";
     } else if (!/^\d{10}$/.test(formData.phone.trim())) {
-      nextErrors.phone = "Phone number must be exactly 10 digits.";
+      nextErrors.phone = "Phone number must contain exactly 10 digits.";
     }
 
     setErrors(nextErrors);
@@ -94,7 +93,6 @@ function StudentForm({ initialData, onSubmit, onCancel, isSubmitting }) {
     };
 
     const succeeded = await onSubmit(payload);
-    // Reset only after a successful Add; on failure, keep inputs so user can fix them
     if (succeeded && !initialData) {
       setFormData(buildInitialState(null));
       setErrors({});
@@ -104,28 +102,27 @@ function StudentForm({ initialData, onSubmit, onCancel, isSubmitting }) {
   const isEditing = Boolean(initialData);
 
   return (
-    <form className="card form-card" onSubmit={handleSubmit} noValidate>
-      <div className="card-header">
-        <h2>{isEditing ? "Edit Student" : "Add Student"}</h2>
-        {isEditing && (
-          <button
-            type="button"
-            className="btn btn-secondary"
-            onClick={onCancel}
-            disabled={isSubmitting}
-          >
-            Cancel Edit
-          </button>
-        )}
+    <form className="sheet sheet-official" onSubmit={handleSubmit} noValidate>
+      <div className="sheet-header">
+        <h2>{isEditing ? "Edit student record" : "Add new student"}</h2>
+        <button
+          type="button"
+          className="btn btn-small btn-secondary"
+          onClick={onCancel}
+          disabled={isSubmitting}
+        >
+          Close
+        </button>
       </div>
 
       <div className="form-grid">
         <div className="form-group">
-          <label htmlFor="name">Name</label>
+          <label htmlFor="name">Full name</label>
           <input
             id="name"
             name="name"
             type="text"
+            className={errors.name ? "input-invalid" : ""}
             value={formData.name}
             onChange={handleChange}
             placeholder="e.g. Aarav Sharma"
@@ -134,24 +131,28 @@ function StudentForm({ initialData, onSubmit, onCancel, isSubmitting }) {
         </div>
 
         <div className="form-group">
-          <label htmlFor="rollNo">Roll No</label>
+          <label htmlFor="rollNo">Roll number</label>
           <input
             id="rollNo"
             name="rollNo"
             type="text"
+            className={errors.rollNo ? "input-invalid" : ""}
             value={formData.rollNo}
             onChange={handleChange}
             placeholder="e.g. CS2024001"
           />
-          {errors.rollNo && <span className="field-error">{errors.rollNo}</span>}
+          {errors.rollNo && (
+            <span className="field-error">{errors.rollNo}</span>
+          )}
         </div>
 
         <div className="form-group">
-          <label htmlFor="email">Email</label>
+          <label htmlFor="email">Email address</label>
           <input
             id="email"
             name="email"
             type="email"
+            className={errors.email ? "input-invalid" : ""}
             value={formData.email}
             onChange={handleChange}
             placeholder="e.g. aarav@college.edu"
@@ -165,6 +166,7 @@ function StudentForm({ initialData, onSubmit, onCancel, isSubmitting }) {
             id="department"
             name="department"
             type="text"
+            className={errors.department ? "input-invalid" : ""}
             value={formData.department}
             onChange={handleChange}
             placeholder="e.g. Computer Science"
@@ -175,13 +177,14 @@ function StudentForm({ initialData, onSubmit, onCancel, isSubmitting }) {
         </div>
 
         <div className="form-group">
-          <label htmlFor="semester">Semester (1-8)</label>
+          <label htmlFor="semester">Semester (1–8)</label>
           <input
             id="semester"
             name="semester"
             type="number"
             min="1"
             max="8"
+            className={errors.semester ? "input-invalid" : ""}
             value={formData.semester}
             onChange={handleChange}
             placeholder="1 to 8"
@@ -198,6 +201,7 @@ function StudentForm({ initialData, onSubmit, onCancel, isSubmitting }) {
             name="phone"
             type="tel"
             maxLength="10"
+            className={errors.phone ? "input-invalid" : ""}
             value={formData.phone}
             onChange={handleChange}
             placeholder="e.g. 9876543210"
@@ -214,11 +218,19 @@ function StudentForm({ initialData, onSubmit, onCancel, isSubmitting }) {
         >
           {isSubmitting
             ? isEditing
-              ? "Updating..."
-              : "Adding..."
+              ? "Saving changes..."
+              : "Saving student..."
             : isEditing
-              ? "Update Student"
-              : "Add Student"}
+              ? "Save changes"
+              : "Save student"}
+        </button>
+        <button
+          type="button"
+          className="btn btn-secondary"
+          onClick={onCancel}
+          disabled={isSubmitting}
+        >
+          Cancel
         </button>
       </div>
     </form>
