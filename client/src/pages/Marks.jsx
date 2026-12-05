@@ -1,0 +1,477 @@
+import { useEffect, useState } from "react";
+import api from "../api/axios";
+
+function getErrorMessage(err, fallback) {
+  return (
+    err?.response?.data?.message ||
+    err?.response?.data?.error ||
+    err?.message ||
+    fallback
+  );
+}
+
+function Marks() {
+  const [activeTab, setActiveTab] = useState("entry");
+
+  const [exams, setExams] = useState([]);
+  const [students, setStudents] = useState([]);
+
+  // Marks entry state
+  const [selectedExamId, setSelectedExamId] = useState("");
+  const [marksInputs, setMarksInputs] = useState({});
+  const [savedResultsMap, setSavedResultsMap] = useState({});
+  const [rowErrors, setRowErrors] = useState({});
+  const [savingStudentId, setSavingStudentId] = useState("");
+
+  // Student results view state
+  const [selectedStudentId, setSelectedStudentId] = useState("");
+  const [studentReport, setStudentReport] = useState(null);
+
+  // Loading & feedback state
+  const [isLoadingMeta, setIsLoadingMeta] = useState(false);
+  const [isLoadingMarks, setIsLoadingMarks] = useState(false);
+  const [isLoadingStudent, setIsLoadingStudent] = useState(false);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+
+  useEffect(() => {
+    async function loadMeta() {
+      setIsLoadingMeta(true);
+      setError("");
+      try {
+        const [examsRes, studentsRes] = await Promise.all([
+          api.get("/exams"),
+          api.get("/students"),
+        ]);
+        const examList = Array.isArray(examsRes.data) ? examsRes.data : [];
+        const studentList = Array.isArray(studentsRes.data)
+          ? studentsRes.data
+          : [];
+        setExams(examList);
+        setStudents(studentList);
+
+        if (examList.length > 0) {
+          setSelectedExamId(examList[0]._id);
+        }
+        if (studentList.length > 0) {
+          setSelectedStudentId(studentList[0]._id);
+        }
+      } catch (err) {
+        setError(getErrorMessage(err, "Failed to load exams and students."));
+      } finally {
+        setIsLoadingMeta(false);
+      }
+    }
+
+    loadMeta();
+  }, []);
+
+  const selectedExam = exams.find((e) => e._id === selectedExamId) || null;
+
+  const matchingStudents = selectedExam?.subject
+    ? students.filter(
+        (st) =>
+          st.department === selectedExam.subject.department &&
+          Number(st.semester) === Number(selectedExam.subject.semester)
+      )
+    : [];
+
+  useEffect(() => {
+    if (!selectedExamId) return;
+    let cancelled = false;
+
+    async function loadExamMarks() {
+      setIsLoadingMarks(true);
+      setError("");
+      try {
+        const res = await api.get(`/marks?exam=${selectedExamId}`);
+        if (cancelled) return;
+
+        const list = Array.isArray(res.data) ? res.data : [];
+        const nextInputs = {};
+        const nextSaved = {};
+
+        for (const item of list) {
+          const studId = item.student?._id || item.student;
+          if (studId) {
+            nextInputs[studId] = String(item.marksObtained);
+            nextSaved[studId] = item;
+          }
+        }
+
+        setMarksInputs(nextInputs);
+        setSavedResultsMap(nextSaved);
+        setRowErrors({});
+      } catch (err) {
+        if (!cancelled) {
+          setError(getErrorMessage(err, "Failed to load marks for exam."));
+        }
+      } finally {
+        if (!cancelled) {
+          setIsLoadingMarks(false);
+        }
+      }
+    }
+
+    loadExamMarks();
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedExamId]);
+
+  useEffect(() => {
+    if (!selectedStudentId) return;
+    let cancelled = false;
+
+    async function loadStudentResults() {
+      setIsLoadingStudent(true);
+      setError("");
+      try {
+        const res = await api.get(`/marks/student/${selectedStudentId}`);
+        if (!cancelled) {
+          setStudentReport(res.data);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setError(getErrorMessage(err, "Failed to load student results."));
+        }
+      } finally {
+        if (!cancelled) {
+          setIsLoadingStudent(false);
+        }
+      }
+    }
+
+    loadStudentResults();
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedStudentId]);
+
+  function handleMarkInputChange(studentId, value) {
+    setMarksInputs((prev) => ({ ...prev, [studentId]: value }));
+    if (rowErrors[studentId]) {
+      setRowErrors((prev) => ({ ...prev, [studentId]: "" }));
+    }
+  }
+
+  async function handleSaveStudentMark(student) {
+    if (!selectedExam) return;
+
+    const raw = marksInputs[student._id];
+    const numeric = Number(raw);
+
+    if (raw === undefined || String(raw).trim() === "" || Number.isNaN(numeric)) {
+      setRowErrors((prev) => ({
+        ...prev,
+        [student._id]: "Enter a valid number.",
+      }));
+      return;
+    }
+
+    if (numeric < 0 || numeric > selectedExam.maxMarks) {
+      setRowErrors((prev) => ({
+        ...prev,
+        [student._id]: `Must be between 0 and ${selectedExam.maxMarks}.`,
+      }));
+      return;
+    }
+
+    setSavingStudentId(student._id);
+    setError("");
+    setSuccess("");
+
+    try {
+      const res = await api.post("/marks", {
+        exam: selectedExam._id,
+        student: student._id,
+        marksObtained: numeric,
+      });
+
+      setSavedResultsMap((prev) => ({ ...prev, [student._id]: res.data }));
+      setSuccess(
+        `Saved marks for ${student.name} (${res.data.grade} - ${res.data.status}).`
+      );
+
+      if (selectedStudentId === student._id) {
+        const reportRes = await api.get(`/marks/student/${selectedStudentId}`);
+        setStudentReport(reportRes.data);
+      }
+    } catch (err) {
+      setError(getErrorMessage(err, "Failed to save marks."));
+    } finally {
+      setSavingStudentId("");
+    }
+  }
+
+  return (
+    <div className="students-page">
+      <div className="page-header">
+        <h1>Marks &amp; Results</h1>
+        <p>
+          Enter examination marks, compute grades automatically, and view
+          student result cards.
+        </p>
+      </div>
+
+      <div className="tab-bar" role="tablist" aria-label="Marks views">
+        <button
+          type="button"
+          className={activeTab === "entry" ? "tab-btn active" : "tab-btn"}
+          onClick={() => setActiveTab("entry")}
+        >
+          Marks Entry Sheet
+        </button>
+        <button
+          type="button"
+          className={activeTab === "results" ? "tab-btn active" : "tab-btn"}
+          onClick={() => setActiveTab("results")}
+        >
+          Student Results
+        </button>
+      </div>
+
+      {(isLoadingMeta || isLoadingMarks || savingStudentId || isLoadingStudent) && (
+        <div className="alert alert-info">
+          {savingStudentId ? "Saving marks..." : "Loading marks data..."}
+        </div>
+      )}
+      {error && <div className="alert alert-error">{error}</div>}
+      {success && <div className="alert alert-success">{success}</div>}
+
+      {activeTab === "entry" && (
+        <section className="card">
+          <div className="table-toolbar">
+            <h2>Enter / Edit Marks</h2>
+            <select
+              className="filter-select"
+              value={selectedExamId}
+              onChange={(e) => {
+                setSelectedExamId(e.target.value);
+                setSuccess("");
+              }}
+              aria-label="Select exam for marks entry"
+            >
+              <option value="">Select Exam</option>
+              {exams.map((exam) => (
+                <option key={exam._id} value={exam._id}>
+                  {exam.title} — {exam.subject?.code} ({exam.date})
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {selectedExam && (
+            <p className="muted-text">
+              Subject:{" "}
+              <strong>
+                {selectedExam.subject?.code} - {selectedExam.subject?.name}
+              </strong>{" "}
+              | Department: <strong>{selectedExam.subject?.department}</strong>{" "}
+              (Sem {selectedExam.subject?.semester}) | Passing:{" "}
+              <strong>{selectedExam.passMarks}</strong> / Max:{" "}
+              <strong>{selectedExam.maxMarks}</strong>
+            </p>
+          )}
+
+          {matchingStudents.length === 0 ? (
+            <p className="empty-state">
+              {exams.length === 0
+                ? "Schedule an exam first on the Exams page."
+                : "No students match this exam's department and semester."}
+            </p>
+          ) : (
+            <div className="table-wrapper">
+              <table className="student-table">
+                <thead>
+                  <tr>
+                    <th>Roll No</th>
+                    <th>Student Name</th>
+                    <th>Marks Obtained (0–{selectedExam?.maxMarks})</th>
+                    <th>Percentage</th>
+                    <th>Grade</th>
+                    <th>Result</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {matchingStudents.map((student) => {
+                    const saved = savedResultsMap[student._id];
+                    const isSavingRow = savingStudentId === student._id;
+                    return (
+                      <tr key={student._id}>
+                        <td>{student.rollNo}</td>
+                        <td>{student.name}</td>
+                        <td>
+                          <div className="marks-input-wrap">
+                            <input
+                              type="number"
+                              min="0"
+                              max={selectedExam?.maxMarks}
+                              className="marks-input"
+                              value={marksInputs[student._id] ?? ""}
+                              onChange={(e) =>
+                                handleMarkInputChange(
+                                  student._id,
+                                  e.target.value
+                                )
+                              }
+                              aria-label={`Marks for ${student.name}`}
+                            />
+                            {rowErrors[student._id] && (
+                              <span className="field-error">
+                                {rowErrors[student._id]}
+                              </span>
+                            )}
+                          </div>
+                        </td>
+                        <td>{saved ? `${saved.percentage}%` : "—"}</td>
+                        <td>{saved ? saved.grade : "—"}</td>
+                        <td>
+                          {saved ? (
+                            <span
+                              className={
+                                saved.passed
+                                  ? "badge badge-success"
+                                  : "badge badge-danger"
+                              }
+                            >
+                              {saved.status}
+                            </span>
+                          ) : (
+                            "—"
+                          )}
+                        </td>
+                        <td>
+                          <button
+                            type="button"
+                            className="btn btn-small btn-primary"
+                            onClick={() => handleSaveStudentMark(student)}
+                            disabled={isSavingRow}
+                          >
+                            {isSavingRow
+                              ? "Saving..."
+                              : saved
+                                ? "Update"
+                                : "Save"}
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      )}
+
+      {activeTab === "results" && (
+        <section className="card">
+          <div className="table-toolbar">
+            <h2>Student Results</h2>
+            <select
+              className="filter-select"
+              value={selectedStudentId}
+              onChange={(e) => setSelectedStudentId(e.target.value)}
+              aria-label="Select student for results"
+            >
+              <option value="">Select Student</option>
+              {students.map((st) => (
+                <option key={st._id} value={st._id}>
+                  {st.rollNo} - {st.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {!studentReport || studentReport.results.length === 0 ? (
+            <p className="empty-state">
+              No marks recorded for the selected student yet.
+            </p>
+          ) : (
+            <>
+              <div className="summary-grid">
+                <div className="summary-box">
+                  <span className="summary-label">Total Marks</span>
+                  <strong>
+                    {studentReport.summary.totalObtained} /{" "}
+                    {studentReport.summary.totalMaxMarks}
+                  </strong>
+                </div>
+                <div className="summary-box">
+                  <span className="summary-label">Overall Percentage</span>
+                  <strong>{studentReport.summary.overallPercentage}%</strong>
+                </div>
+                <div className="summary-box">
+                  <span className="summary-label">Overall Grade</span>
+                  <strong>{studentReport.summary.grade}</strong>
+                </div>
+                <div className="summary-box">
+                  <span className="summary-label">Overall Status</span>
+                  <span
+                    className={
+                      studentReport.summary.overallStatus === "Pass"
+                        ? "badge badge-success"
+                        : "badge badge-danger"
+                    }
+                  >
+                    {studentReport.summary.overallStatus}
+                  </span>
+                </div>
+              </div>
+
+              <div className="table-wrapper">
+                <table className="student-table">
+                  <thead>
+                    <tr>
+                      <th>Exam</th>
+                      <th>Subject</th>
+                      <th>Date</th>
+                      <th>Marks</th>
+                      <th>Percentage</th>
+                      <th>Grade</th>
+                      <th>Result</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {studentReport.results.map((res) => (
+                      <tr key={res._id}>
+                        <td>{res.exam?.title}</td>
+                        <td>
+                          {res.exam?.subject
+                            ? `${res.exam.subject.code} - ${res.exam.subject.name}`
+                            : "—"}
+                        </td>
+                        <td>{res.exam?.date}</td>
+                        <td>
+                          {res.marksObtained} / {res.maxMarks} (Pass:{" "}
+                          {res.passMarks})
+                        </td>
+                        <td>{res.percentage}%</td>
+                        <td>{res.grade}</td>
+                        <td>
+                          <span
+                            className={
+                              res.passed
+                                ? "badge badge-success"
+                                : "badge badge-danger"
+                            }
+                          >
+                            {res.status}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
+        </section>
+      )}
+    </div>
+  );
+}
+
+export default Marks;

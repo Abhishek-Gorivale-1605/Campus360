@@ -5,6 +5,8 @@ const connectDB = require("./config/db");
 const studentRoutes = require("./routes/studentRoutes");
 const subjectRoutes = require("./routes/subjectRoutes");
 const attendanceRoutes = require("./routes/attendanceRoutes");
+const examRoutes = require("./routes/examRoutes");
+const marksRoutes = require("./routes/marksRoutes");
 
 const app = express();
 
@@ -18,6 +20,8 @@ app.get("/", (req, res) => {
 app.use("/api/students", studentRoutes);
 app.use("/api/subjects", subjectRoutes);
 app.use("/api/attendance", attendanceRoutes);
+app.use("/api/exams", examRoutes);
+app.use("/api/marks", marksRoutes);
 
 const PORT = process.env.PORT || 5000;
 

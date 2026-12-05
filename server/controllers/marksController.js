@@ -1,0 +1,225 @@
+const mongoose = require("mongoose");
+const Marks = require("../models/Marks");
+const Exam = require("../models/Exam");
+const Student = require("../models/Student");
+
+// Default percentage-based grading scale (easy to adjust here)
+const GRADE_SCALE = [
+  { grade: "O", minPercentage: 90 },
+  { grade: "A", minPercentage: 80 },
+  { grade: "B", minPercentage: 70 },
+  { grade: "C", minPercentage: 60 },
+  { grade: "D", minPercentage: 50 },
+  { grade: "F", minPercentage: 0 },
+];
+
+function calculateGrade(percentage) {
+  for (const band of GRADE_SCALE) {
+    if (percentage >= band.minPercentage) {
+      return band.grade;
+    }
+  }
+  return "F";
+}
+
+function formatMarksResult(doc) {
+  const maxMarks = doc.exam?.maxMarks || 0;
+  const passMarks = doc.exam?.passMarks || 0;
+  const percentage =
+    maxMarks > 0
+      ? Math.round((doc.marksObtained / maxMarks) * 10000) / 100
+      : 0;
+  const passed = doc.marksObtained >= passMarks;
+
+  return {
+    _id: doc._id,
+    exam: doc.exam,
+    student: doc.student,
+    marksObtained: doc.marksObtained,
+    maxMarks,
+    passMarks,
+    percentage,
+    grade: calculateGrade(percentage),
+    passed,
+    status: passed ? "Pass" : "Fail",
+    updatedAt: doc.updatedAt,
+  };
+}
+
+function handleMarksError(res, err) {
+  if (err.name === "ValidationError") {
+    const messages = Object.values(err.errors).map((e) => e.message);
+    return res.status(400).json({ message: messages.join(", ") });
+  }
+
+  if (err.code === 11000) {
+    return res
+      .status(400)
+      .json({ message: "Marks for this student and exam already exist" });
+  }
+
+  if (err.name === "CastError") {
+    return res.status(400).json({ message: "Invalid ID format" });
+  }
+
+  return res.status(500).json({ message: "Server error" });
+}
+
+// POST /api/marks - Create or update marks for (exam, student)
+const saveMarks = async (req, res) => {
+  try {
+    const { exam, student, marksObtained } = req.body || {};
+
+    if (!exam || !mongoose.Types.ObjectId.isValid(exam)) {
+      return res.status(400).json({ message: "Valid exam ID is required" });
+    }
+    if (!student || !mongoose.Types.ObjectId.isValid(student)) {
+      return res.status(400).json({ message: "Valid student ID is required" });
+    }
+
+    const numericMarks = Number(marksObtained);
+    if (
+      marksObtained === undefined ||
+      marksObtained === null ||
+      String(marksObtained).trim() === "" ||
+      Number.isNaN(numericMarks)
+    ) {
+      return res.status(400).json({ message: "Marks obtained must be a number" });
+    }
+
+    const [examDoc, studentDoc] = await Promise.all([
+      Exam.findById(exam),
+      Student.findById(student),
+    ]);
+
+    if (!examDoc) {
+      return res.status(404).json({ message: "Exam not found" });
+    }
+    if (!studentDoc) {
+      return res.status(404).json({ message: "Student not found" });
+    }
+
+    if (numericMarks < 0 || numericMarks > examDoc.maxMarks) {
+      return res.status(400).json({
+        message: `Marks obtained must be between 0 and ${examDoc.maxMarks}`,
+      });
+    }
+
+    const existing = await Marks.findOne({ exam, student });
+
+    const saved = await Marks.findOneAndUpdate(
+      { exam, student },
+      { exam, student, marksObtained: numericMarks },
+      { upsert: true, returnDocument: "after", runValidators: true }
+    )
+      .populate({
+        path: "exam",
+        select: "title date startTime maxMarks passMarks subject",
+        populate: {
+          path: "subject",
+          select: "name code department semester credits",
+        },
+      })
+      .populate("student", "name rollNo department semester");
+
+    return res.status(existing ? 200 : 201).json(formatMarksResult(saved));
+  } catch (err) {
+    return handleMarksError(res, err);
+  }
+};
+
+// GET /api/marks?exam=
+const getMarks = async (req, res) => {
+  try {
+    const filter = {};
+    if (req.query.exam) {
+      if (!mongoose.Types.ObjectId.isValid(req.query.exam)) {
+        return res.status(400).json({ message: "Invalid exam ID filter" });
+      }
+      filter.exam = req.query.exam;
+    }
+
+    const docs = await Marks.find(filter)
+      .populate({
+        path: "exam",
+        select: "title date startTime maxMarks passMarks subject",
+        populate: {
+          path: "subject",
+          select: "name code department semester credits",
+        },
+      })
+      .populate("student", "name rollNo department semester")
+      .sort({ createdAt: -1 });
+
+    return res.status(200).json(docs.map(formatMarksResult));
+  } catch (err) {
+    return handleMarksError(res, err);
+  }
+};
+
+// GET /api/marks/student/:studentId - All exam results and overall summary
+const getStudentMarks = async (req, res) => {
+  try {
+    const { studentId } = req.params;
+    if (!mongoose.Types.ObjectId.isValid(studentId)) {
+      return res.status(400).json({ message: "Invalid student ID" });
+    }
+
+    const student = await Student.findById(studentId).select(
+      "name rollNo department semester"
+    );
+    if (!student) {
+      return res.status(404).json({ message: "Student not found" });
+    }
+
+    const docs = await Marks.find({ student: studentId }).populate({
+      path: "exam",
+      select: "title date startTime maxMarks passMarks subject",
+      populate: {
+        path: "subject",
+        select: "name code department semester credits",
+      },
+    });
+
+    const results = docs.filter((d) => d.exam).map(formatMarksResult);
+
+    let totalObtained = 0;
+    let totalMaxMarks = 0;
+    let allPassed = results.length > 0;
+
+    for (const r of results) {
+      totalObtained += r.marksObtained;
+      totalMaxMarks += r.maxMarks;
+      if (!r.passed) {
+        allPassed = false;
+      }
+    }
+
+    const overallPercentage =
+      totalMaxMarks > 0
+        ? Math.round((totalObtained / totalMaxMarks) * 10000) / 100
+        : 0;
+
+    return res.status(200).json({
+      student,
+      summary: {
+        examsCount: results.length,
+        totalObtained,
+        totalMaxMarks,
+        overallPercentage,
+        grade: results.length > 0 ? calculateGrade(overallPercentage) : "-",
+        overallStatus:
+          results.length === 0 ? "No Results" : allPassed ? "Pass" : "Fail",
+      },
+      results,
+    });
+  } catch (err) {
+    return handleMarksError(res, err);
+  }
+};
+
+module.exports = {
+  saveMarks,
+  getMarks,
+  getStudentMarks,
+};

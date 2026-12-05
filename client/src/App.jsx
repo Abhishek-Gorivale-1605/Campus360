@@ -4,6 +4,8 @@ import Home from "./pages/Home";
 import Students from "./pages/Students";
 import Subjects from "./pages/Subjects";
 import Attendance from "./pages/Attendance";
+import Exams from "./pages/Exams";
+import Marks from "./pages/Marks";
 
 function App() {
   return (
@@ -16,6 +18,8 @@ function App() {
             <Route path="/students" element={<Students />} />
             <Route path="/subjects" element={<Subjects />} />
             <Route path="/attendance" element={<Attendance />} />
+            <Route path="/exams" element={<Exams />} />
+            <Route path="/marks" element={<Marks />} />
           </Routes>
         </main>
       </div>

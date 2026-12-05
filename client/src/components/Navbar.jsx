@@ -42,6 +42,22 @@ function Navbar() {
           >
             Attendance
           </NavLink>
+          <NavLink
+            to="/exams"
+            className={({ isActive }) =>
+              isActive ? "nav-link active" : "nav-link"
+            }
+          >
+            Exams
+          </NavLink>
+          <NavLink
+            to="/marks"
+            className={({ isActive }) =>
+              isActive ? "nav-link active" : "nav-link"
+            }
+          >
+            Marks
+          </NavLink>
         </nav>
       </div>
     </header>
