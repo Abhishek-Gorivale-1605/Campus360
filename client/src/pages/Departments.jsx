@@ -316,7 +316,7 @@ function Departments() {
                   return (
                     <tr key={dept._id}>
                       <td className="col-mono">
-                        <span className="badge badge-neutral">{dept.code}</span>
+                        <span className="badge tone-sky">{dept.code}</span>
                       </td>
                       <td>{dept.name}</td>
                       {isAdmin && (

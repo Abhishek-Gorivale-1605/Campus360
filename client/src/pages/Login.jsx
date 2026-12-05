@@ -85,6 +85,12 @@ function Login() {
             daily attendance registers, examination schedules, and academic
             transcripts.
           </p>
+
+          <div className="login-role-pills" aria-hidden="true">
+            <span className="login-role-pill tone-sky">Student Portal</span>
+            <span className="login-role-pill tone-teal">Faculty Desk</span>
+            <span className="login-role-pill tone-amber">Admin Office</span>
+          </div>
         </div>
 
         <ul className="login-role-list">

@@ -1,3 +1,20 @@
+const AVATAR_TONES = [
+  "tone-indigo",
+  "tone-teal",
+  "tone-amber",
+  "tone-sky",
+  "tone-violet",
+  "tone-rose",
+];
+
+function getAvatarTone(name) {
+  let sum = 0;
+  for (const ch of String(name || "")) {
+    sum += ch.charCodeAt(0);
+  }
+  return AVATAR_TONES[sum % AVATAR_TONES.length];
+}
+
 function getInitials(name) {
   const parts = String(name || "")
     .trim()
@@ -44,7 +61,10 @@ function StudentTable({ students, onEdit, onDelete, deletingId, canEdit }) {
                 </td>
                 <td>
                   <div className="person-cell">
-                    <span className="monogram" aria-hidden="true">
+                    <span
+                      className={`monogram ${getAvatarTone(student.name)}`}
+                      aria-hidden="true"
+                    >
                       {getInitials(student.name)}
                     </span>
                     <span>{student.name}</span>

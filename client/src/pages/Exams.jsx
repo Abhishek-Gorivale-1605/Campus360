@@ -430,7 +430,7 @@ function Exams() {
                         {exam.subject ? (
                           <>
                             <span
-                              className="badge badge-neutral"
+                              className="badge tone-amber"
                               style={{ marginRight: "0.4rem" }}
                             >
                               {exam.subject.code}

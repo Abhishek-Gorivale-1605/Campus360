@@ -417,7 +417,7 @@ function Marks() {
                         </td>
                         <td>
                           {saved ? (
-                            <span className="badge badge-neutral">
+                            <span className={`badge grade-${saved.grade}`}>
                               {saved.grade}
                             </span>
                           ) : (
@@ -653,7 +653,7 @@ function Marks() {
                         </td>
                         <td className="col-num">{res.percentage}%</td>
                         <td>
-                          <span className="badge badge-neutral">
+                          <span className={`badge grade-${res.grade}`}>
                             {res.grade}
                           </span>
                         </td>

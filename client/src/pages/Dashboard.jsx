@@ -87,6 +87,15 @@ function AttendanceRingGauge({ percentage, threshold = 75 }) {
   );
 }
 
+const CHART_COLORS = [
+  "#4f46e5",
+  "#0d9488",
+  "#d97706",
+  "#0284c7",
+  "#7c3aed",
+  "#e11d48",
+];
+
 function SvgColumnChart({ title, items }) {
   const maxVal = Math.max(1, ...items.map((i) => i.value || 0));
   const width = 440;
@@ -148,6 +157,7 @@ function SvgColumnChart({ title, items }) {
                 item.label.length > 14
                   ? `${item.label.slice(0, 13)}…`
                   : item.label;
+              const barFill = CHART_COLORS[idx % CHART_COLORS.length];
 
               return (
                 <g key={item.label}>
@@ -156,8 +166,8 @@ function SvgColumnChart({ title, items }) {
                     y={y}
                     width={barW}
                     height={barH}
-                    rx="3"
-                    fill="#1d3557"
+                    rx="4"
+                    fill={barFill}
                   />
                   <text
                     x={x + barW / 2}
@@ -411,6 +421,12 @@ function Dashboard() {
   return (
     <div>
       <section className="masthead-banner">
+        <div className="campus-ribbon" aria-hidden="true">
+          <span className="ribbon-indigo" />
+          <span className="ribbon-teal" />
+          <span className="ribbon-amber" />
+          <span className="ribbon-sky" />
+        </div>
         <div className="masthead-copy">
           <div className="masthead-term-pill">
             Academic Year 2026–27 · Examination &amp; Records Office
@@ -436,39 +452,45 @@ function Dashboard() {
         <>
           <div className="transcript-strip" aria-label="Institution summary">
             <div className="transcript-cell">
-              <div className="transcript-icon">
+              <div className="transcript-icon tone-sky">
                 <MetricIcon type="students" />
               </div>
               <div className="transcript-copy">
                 <span className="transcript-label">Enrolled students</span>
-                <span className="stat-value">{data.students.length}</span>
+                <span className="stat-value" style={{ color: "var(--tone-sky-ink)" }}>
+                  {data.students.length}
+                </span>
               </div>
             </div>
             <div className="transcript-cell">
-              <div className="transcript-icon">
+              <div className="transcript-icon tone-violet">
                 <MetricIcon type="faculty" />
               </div>
               <div className="transcript-copy">
                 <span className="transcript-label">Faculty members</span>
-                <span className="stat-value">{data.faculty.length}</span>
+                <span className="stat-value" style={{ color: "var(--tone-violet-ink)" }}>
+                  {data.faculty.length}
+                </span>
               </div>
             </div>
             <div className="transcript-cell">
-              <div className="transcript-icon">
+              <div className="transcript-icon tone-teal">
                 <MetricIcon type="subjects" />
               </div>
               <div className="transcript-copy">
                 <span className="transcript-label">Active subjects</span>
-                <span className="stat-value">{data.subjects.length}</span>
+                <span className="stat-value" style={{ color: "var(--tone-teal-ink)" }}>
+                  {data.subjects.length}
+                </span>
               </div>
             </div>
             <div className="transcript-cell">
-              <div className="transcript-icon">
+              <div className="transcript-icon tone-amber">
                 <MetricIcon type="exams" />
               </div>
               <div className="transcript-copy">
                 <span className="transcript-label">Upcoming exams</span>
-                <span className="stat-value">
+                <span className="stat-value" style={{ color: "var(--tone-amber-ink)" }}>
                   {data.exams.filter((e) => e.date >= today).length}
                 </span>
               </div>
@@ -480,7 +502,7 @@ function Dashboard() {
               <h2>Academic office directory</h2>
             </div>
             <div className="module-grid">
-              <Link to="/students" className="module-card">
+              <Link to="/students" className="module-card card-sky">
                 <div>
                   <span className="module-card-title">Students</span>
                   <span className="module-card-desc">
@@ -489,7 +511,7 @@ function Dashboard() {
                 </div>
                 <span className="module-card-arrow">→</span>
               </Link>
-              <Link to="/faculty" className="module-card">
+              <Link to="/faculty" className="module-card card-violet">
                 <div>
                   <span className="module-card-title">Faculty</span>
                   <span className="module-card-desc">
@@ -498,7 +520,7 @@ function Dashboard() {
                 </div>
                 <span className="module-card-arrow">→</span>
               </Link>
-              <Link to="/subjects" className="module-card">
+              <Link to="/subjects" className="module-card card-teal">
                 <div>
                   <span className="module-card-title">Subjects</span>
                   <span className="module-card-desc">
@@ -507,7 +529,7 @@ function Dashboard() {
                 </div>
                 <span className="module-card-arrow">→</span>
               </Link>
-              <Link to="/exams" className="module-card">
+              <Link to="/exams" className="module-card card-amber">
                 <div>
                   <span className="module-card-title">Examinations</span>
                   <span className="module-card-desc">
@@ -526,7 +548,7 @@ function Dashboard() {
                 </div>
                 <span className="module-card-arrow">→</span>
               </Link>
-              <Link to="/users" className="module-card">
+              <Link to="/users" className="module-card card-rose">
                 <div>
                   <span className="module-card-title">User accounts</span>
                   <span className="module-card-desc">
@@ -658,7 +680,7 @@ function Dashboard() {
                 aria-label="Student transcript summary"
               >
                 <div className="transcript-cell">
-                  <div className="transcript-icon">
+                  <div className="transcript-icon tone-indigo">
                     <MetricIcon type="grade" />
                   </div>
                   <div className="transcript-copy">
@@ -671,7 +693,7 @@ function Dashboard() {
                   </div>
                 </div>
                 <div className="transcript-cell">
-                  <div className="transcript-icon">
+                  <div className="transcript-icon tone-violet">
                     <MetricIcon type="faculty" />
                   </div>
                   <div className="transcript-copy">
@@ -684,7 +706,7 @@ function Dashboard() {
                   </div>
                 </div>
                 <div className="transcript-cell">
-                  <div className="transcript-icon">
+                  <div className="transcript-icon tone-amber">
                     <MetricIcon type="exams" />
                   </div>
                   <div className="transcript-copy">
@@ -703,7 +725,7 @@ function Dashboard() {
                   </div>
                 </div>
                 <div className="transcript-cell">
-                  <div className="transcript-icon">
+                  <div className="transcript-icon tone-teal">
                     <MetricIcon type="notices" />
                   </div>
                   <div className="transcript-copy">
@@ -871,9 +893,13 @@ function Dashboard() {
             <div className="notices-list">
               {latestNotices.map((notice) => {
                 const stamp = formatNoticeDate(notice.createdAt);
+                const audType = notice.audience?.type || "all";
                 return (
                   <article key={notice._id} className="notice-item">
-                    <div className="notice-date-stub" aria-hidden="true">
+                    <div
+                      className={`notice-date-stub stub-${audType}`}
+                      aria-hidden="true"
+                    >
                       <span className="notice-date-month">{stamp.month}</span>
                       <span className="notice-date-day">{stamp.day}</span>
                     </div>

@@ -412,9 +412,20 @@ function Notices() {
                 : "—";
               const postedDate = dateObj ? dateObj.toLocaleDateString() : "";
 
+              const audType = notice.audience?.type || "all";
+              const audBadgeClass =
+                audType === "department"
+                  ? "badge tone-teal"
+                  : audType === "semester"
+                    ? "badge tone-amber"
+                    : "badge tone-indigo";
+
               return (
                 <article key={notice._id} className="notice-item">
-                  <div className="notice-date-stub" aria-hidden="true">
+                  <div
+                    className={`notice-date-stub stub-${audType}`}
+                    aria-hidden="true"
+                  >
                     <span className="notice-date-month">{monthLabel}</span>
                     <span className="notice-date-day">{dayLabel}</span>
                   </div>
@@ -428,7 +439,7 @@ function Notices() {
                           {notice.postedBy?.role || "admin"}) · {postedDate}
                         </p>
                       </div>
-                      <span className="badge badge-info">
+                      <span className={audBadgeClass}>
                         {formatAudienceLabel(notice.audience)}
                       </span>
                     </div>

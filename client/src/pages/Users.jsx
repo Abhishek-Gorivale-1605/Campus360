@@ -366,7 +366,17 @@ function Users() {
                       <td>{u.name}</td>
                       <td>{u.email}</td>
                       <td>
-                        <span className="badge badge-info">{u.role}</span>
+                        <span
+                          className={`badge ${
+                            u.role === "admin"
+                              ? "tone-violet"
+                              : u.role === "faculty"
+                                ? "tone-teal"
+                                : "tone-sky"
+                          }`}
+                        >
+                          {u.role}
+                        </span>
                       </td>
                       <td className="col-mono">
                         {u.profile ? String(u.profile) : "—"}

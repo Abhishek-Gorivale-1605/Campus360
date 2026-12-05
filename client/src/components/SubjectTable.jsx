@@ -30,7 +30,7 @@ function SubjectTable({ subjects, onEdit, onDelete, deletingId, canEdit }) {
             return (
               <tr key={subjectId}>
                 <td className="col-mono">
-                  <span className="badge badge-neutral">{subject.code}</span>
+                  <span className="badge tone-teal">{subject.code}</span>
                 </td>
                 <td>{subject.name}</td>
                 <td>{subject.department}</td>
