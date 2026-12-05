@@ -3,6 +3,7 @@ const jwt = require("jsonwebtoken");
 const mongoose = require("mongoose");
 const User = require("../models/User");
 const Student = require("../models/Student");
+const Faculty = require("../models/Faculty");
 const { JWT_SECRET } = require("../middleware/auth");
 
 function sanitizeUser(user) {
@@ -107,6 +108,16 @@ const createUser = async (req, res) => {
       }
       profileId = studentDoc._id;
       profileModel = "Student";
+    } else if (role === "faculty" && profile) {
+      if (!mongoose.Types.ObjectId.isValid(profile)) {
+        return res.status(400).json({ message: "Invalid faculty profile ID" });
+      }
+      const facultyDoc = await Faculty.findById(profile);
+      if (!facultyDoc) {
+        return res.status(404).json({ message: "Linked faculty not found" });
+      }
+      profileId = facultyDoc._id;
+      profileModel = "Faculty";
     }
 
     const passwordHash = await bcrypt.hash(String(password), 10);

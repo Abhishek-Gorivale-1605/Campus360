@@ -18,6 +18,7 @@ function Subjects() {
   const isAdmin = user?.role === "admin";
 
   const [subjects, setSubjects] = useState([]);
+  const [facultyList, setFacultyList] = useState([]);
   const [search, setSearch] = useState("");
   const [departmentFilter, setDepartmentFilter] = useState("");
   const [semesterFilter, setSemesterFilter] = useState("");
@@ -36,11 +37,18 @@ function Subjects() {
       setError("");
       setSuccess("");
       try {
-        const response = await api.get("/subjects");
-        const list = Array.isArray(response.data)
-          ? response.data
-          : response.data?.subjects || response.data?.data || [];
+        const requests = [api.get("/subjects")];
+        if (isAdmin) {
+          requests.push(api.get("/faculty"));
+        }
+        const [subjectsRes, facultyRes] = await Promise.all(requests);
+        const list = Array.isArray(subjectsRes.data)
+          ? subjectsRes.data
+          : subjectsRes.data?.subjects || subjectsRes.data?.data || [];
         setSubjects(list);
+        if (facultyRes) {
+          setFacultyList(Array.isArray(facultyRes.data) ? facultyRes.data : []);
+        }
         setSuccess(`Loaded ${list.length} subject(s).`);
       } catch (err) {
         setError(getErrorMessage(err, "Failed to load subjects."));
@@ -50,7 +58,7 @@ function Subjects() {
     }
 
     fetchSubjects();
-  }, []);
+  }, [isAdmin]);
 
   async function handleFormSubmit(formValues) {
     setIsSubmitting(true);
@@ -160,6 +168,7 @@ function Subjects() {
       {isAdmin && (
         <SubjectForm
           key={editingSubject ? editingSubject._id || editingSubject.id : "add"}
+          facultyList={facultyList}
           initialData={editingSubject}
           onSubmit={handleFormSubmit}
           onCancel={() => setEditingSubject(null)}

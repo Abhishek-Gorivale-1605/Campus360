@@ -75,15 +75,33 @@ function Navbar() {
               >
                 Marks
               </NavLink>
+              <NavLink
+                to="/departments"
+                className={({ isActive }) =>
+                  isActive ? "nav-link active" : "nav-link"
+                }
+              >
+                Departments
+              </NavLink>
               {isAdmin && (
-                <NavLink
-                  to="/users"
-                  className={({ isActive }) =>
-                    isActive ? "nav-link active" : "nav-link"
-                  }
-                >
-                  Users
-                </NavLink>
+                <>
+                  <NavLink
+                    to="/faculty"
+                    className={({ isActive }) =>
+                      isActive ? "nav-link active" : "nav-link"
+                    }
+                  >
+                    Faculty
+                  </NavLink>
+                  <NavLink
+                    to="/users"
+                    className={({ isActive }) =>
+                      isActive ? "nav-link active" : "nav-link"
+                    }
+                  >
+                    Users
+                  </NavLink>
+                </>
               )}
             </nav>
 

@@ -9,6 +9,8 @@ import Subjects from "./pages/Subjects";
 import Attendance from "./pages/Attendance";
 import Exams from "./pages/Exams";
 import Marks from "./pages/Marks";
+import Departments from "./pages/Departments";
+import Faculty from "./pages/Faculty";
 import Users from "./pages/Users";
 import NotFound from "./pages/NotFound";
 
@@ -66,6 +68,22 @@ function App() {
                 element={
                   <ProtectedRoute>
                     <Marks />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/departments"
+                element={
+                  <ProtectedRoute>
+                    <Departments />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/faculty"
+                element={
+                  <ProtectedRoute allowedRoles={["admin"]}>
+                    <Faculty />
                   </ProtectedRoute>
                 }
               />

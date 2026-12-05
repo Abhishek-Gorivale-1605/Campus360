@@ -33,7 +33,7 @@ function SubjectTable({ subjects, onEdit, onDelete, deletingId, canEdit }) {
                 <td>{subject.department}</td>
                 <td>{subject.semester}</td>
                 <td>{subject.credits}</td>
-                <td>{subject.facultyName || "—"}</td>
+                <td>{subject.faculty?.name || subject.facultyName || "—"}</td>
                 {canEdit && (
                   <td className="actions-cell">
                     <button

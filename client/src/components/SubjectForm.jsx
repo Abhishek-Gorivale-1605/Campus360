@@ -8,6 +8,7 @@ function buildInitialState(initialData) {
       department: "",
       semester: "",
       credits: "",
+      faculty: "",
       facultyName: "",
     };
   }
@@ -24,11 +25,18 @@ function buildInitialState(initialData) {
       initialData.credits !== undefined && initialData.credits !== null
         ? String(initialData.credits)
         : "",
+    faculty: initialData.faculty?._id || initialData.faculty || "",
     facultyName: initialData.facultyName || "",
   };
 }
 
-function SubjectForm({ initialData, onSubmit, onCancel, isSubmitting }) {
+function SubjectForm({
+  facultyList = [],
+  initialData,
+  onSubmit,
+  onCancel,
+  isSubmitting,
+}) {
   const [formData, setFormData] = useState(() =>
     buildInitialState(initialData)
   );
@@ -86,13 +94,17 @@ function SubjectForm({ initialData, onSubmit, onCancel, isSubmitting }) {
     event.preventDefault();
     if (!validate()) return;
 
+    const selectedFaculty = facultyList.find((f) => f._id === formData.faculty);
     const payload = {
       name: formData.name.trim(),
       code: formData.code.trim().toUpperCase(),
       department: formData.department.trim(),
       semester: Number(formData.semester),
       credits: Number(formData.credits),
-      facultyName: formData.facultyName.trim(),
+      faculty: formData.faculty || null,
+      facultyName: selectedFaculty
+        ? selectedFaculty.name
+        : formData.facultyName.trim(),
     };
 
     const succeeded = await onSubmit(payload);
@@ -198,14 +210,31 @@ function SubjectForm({ initialData, onSubmit, onCancel, isSubmitting }) {
 
         <div className="form-group">
           <label htmlFor="subject-faculty">Assigned Faculty</label>
-          <input
-            id="subject-faculty"
-            name="facultyName"
-            type="text"
-            value={formData.facultyName}
-            onChange={handleChange}
-            placeholder="e.g. Dr. Meera Nair (optional)"
-          />
+          {facultyList.length > 0 ? (
+            <select
+              id="subject-faculty"
+              name="faculty"
+              className="filter-select"
+              value={formData.faculty}
+              onChange={handleChange}
+            >
+              <option value="">Unassigned (optional)</option>
+              {facultyList.map((member) => (
+                <option key={member._id} value={member._id}>
+                  {member.name} ({member.department})
+                </option>
+              ))}
+            </select>
+          ) : (
+            <input
+              id="subject-faculty"
+              name="facultyName"
+              type="text"
+              value={formData.facultyName}
+              onChange={handleChange}
+              placeholder="e.g. Dr. Meera Nair (optional)"
+            />
+          )}
         </div>
       </div>
 

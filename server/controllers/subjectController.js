@@ -1,5 +1,6 @@
 const mongoose = require("mongoose");
 const Subject = require("../models/Subject");
+const Faculty = require("../models/Faculty");
 
 function handleSubjectError(res, err) {
   if (err.name === "ValidationError") {
@@ -34,7 +35,9 @@ const getAllSubjects = async (req, res) => {
       filter.semester = sem;
     }
 
-    const subjects = await Subject.find(filter).sort({ createdAt: -1 });
+    const subjects = await Subject.find(filter)
+      .populate("faculty", "name email department designation")
+      .sort({ createdAt: -1 });
     return res.status(200).json(subjects);
   } catch (err) {
     return handleSubjectError(res, err);
@@ -48,7 +51,10 @@ const getSubjectById = async (req, res) => {
       return res.status(400).json({ message: "Invalid subject ID" });
     }
 
-    const subject = await Subject.findById(req.params.id);
+    const subject = await Subject.findById(req.params.id).populate(
+      "faculty",
+      "name email department designation"
+    );
     if (!subject) {
       return res.status(404).json({ message: "Subject not found" });
     }
@@ -62,18 +68,39 @@ const getSubjectById = async (req, res) => {
 // POST /api/subjects
 const createSubject = async (req, res) => {
   try {
-    const { name, code, department, semester, credits, facultyName } =
+    const { name, code, department, semester, credits, faculty, facultyName } =
       req.body || {};
-    const subject = await Subject.create({
+
+    let facultyId = null;
+    let resolvedFacultyName = facultyName || "";
+
+    if (faculty) {
+      if (!mongoose.Types.ObjectId.isValid(faculty)) {
+        return res.status(400).json({ message: "Invalid faculty ID" });
+      }
+      const facultyDoc = await Faculty.findById(faculty);
+      if (!facultyDoc) {
+        return res.status(404).json({ message: "Assigned faculty not found" });
+      }
+      facultyId = facultyDoc._id;
+      resolvedFacultyName = facultyDoc.name;
+    }
+
+    const created = await Subject.create({
       name,
       code,
       department,
       semester,
       credits,
-      facultyName,
+      faculty: facultyId,
+      facultyName: resolvedFacultyName,
     });
 
-    return res.status(201).json(subject);
+    const populated = await created.populate(
+      "faculty",
+      "name email department designation"
+    );
+    return res.status(201).json(populated);
   } catch (err) {
     return handleSubjectError(res, err);
   }
@@ -86,13 +113,37 @@ const updateSubject = async (req, res) => {
       return res.status(400).json({ message: "Invalid subject ID" });
     }
 
-    const { name, code, department, semester, credits, facultyName } =
+    const { name, code, department, semester, credits, faculty, facultyName } =
       req.body || {};
+
+    let facultyId = null;
+    let resolvedFacultyName = facultyName || "";
+
+    if (faculty) {
+      if (!mongoose.Types.ObjectId.isValid(faculty)) {
+        return res.status(400).json({ message: "Invalid faculty ID" });
+      }
+      const facultyDoc = await Faculty.findById(faculty);
+      if (!facultyDoc) {
+        return res.status(404).json({ message: "Assigned faculty not found" });
+      }
+      facultyId = facultyDoc._id;
+      resolvedFacultyName = facultyDoc.name;
+    }
+
     const subject = await Subject.findByIdAndUpdate(
       req.params.id,
-      { name, code, department, semester, credits, facultyName },
+      {
+        name,
+        code,
+        department,
+        semester,
+        credits,
+        faculty: facultyId,
+        facultyName: resolvedFacultyName,
+      },
       { returnDocument: "after", runValidators: true }
-    );
+    ).populate("faculty", "name email department designation");
 
     if (!subject) {
       return res.status(404).json({ message: "Subject not found" });

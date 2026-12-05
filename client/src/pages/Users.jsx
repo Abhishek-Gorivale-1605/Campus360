@@ -23,6 +23,7 @@ function Users() {
   const { user: currentUser } = useAuth();
   const [users, setUsers] = useState([]);
   const [students, setStudents] = useState([]);
+  const [facultyList, setFacultyList] = useState([]);
   const [formData, setFormData] = useState(EMPTY_FORM);
   const [errors, setErrors] = useState({});
 
@@ -37,12 +38,14 @@ function Users() {
       setIsLoading(true);
       setError("");
       try {
-        const [usersRes, studentsRes] = await Promise.all([
+        const [usersRes, studentsRes, facultyRes] = await Promise.all([
           api.get("/auth/users"),
           api.get("/students"),
+          api.get("/faculty"),
         ]);
         setUsers(Array.isArray(usersRes.data) ? usersRes.data : []);
         setStudents(Array.isArray(studentsRes.data) ? studentsRes.data : []);
+        setFacultyList(Array.isArray(facultyRes.data) ? facultyRes.data : []);
       } catch (err) {
         setError(getErrorMessage(err, "Failed to load user accounts."));
       } finally {
@@ -79,6 +82,9 @@ function Users() {
     if (formData.role === "student" && !formData.profile) {
       nextErrors.profile = "Link a student record for student accounts.";
     }
+    if (formData.role === "faculty" && !formData.profile) {
+      nextErrors.profile = "Link a faculty record for faculty accounts.";
+    }
 
     setErrors(nextErrors);
     return Object.keys(nextErrors).length === 0;
@@ -98,7 +104,7 @@ function Users() {
         email: formData.email.trim(),
         password: formData.password,
         role: formData.role,
-        profile: formData.role === "student" ? formData.profile : null,
+        profile: formData.role === "admin" ? null : formData.profile,
       };
       const res = await api.post("/auth/users", payload);
       setUsers((prev) => [res.data, ...prev]);
@@ -225,6 +231,29 @@ function Users() {
                 {students.map((st) => (
                   <option key={st._id} value={st._id}>
                     {st.rollNo} - {st.name}
+                  </option>
+                ))}
+              </select>
+              {errors.profile && (
+                <span className="field-error">{errors.profile}</span>
+              )}
+            </div>
+          )}
+
+          {formData.role === "faculty" && (
+            <div className="form-group">
+              <label htmlFor="user-faculty">Linked Faculty Profile</label>
+              <select
+                id="user-faculty"
+                name="profile"
+                className="filter-select"
+                value={formData.profile}
+                onChange={handleChange}
+              >
+                <option value="">Select Faculty</option>
+                {facultyList.map((f) => (
+                  <option key={f._id} value={f._id}>
+                    {f.name} ({f.department})
                   </option>
                 ))}
               </select>

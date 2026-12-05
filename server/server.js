@@ -8,6 +8,8 @@ const attendanceRoutes = require("./routes/attendanceRoutes");
 const examRoutes = require("./routes/examRoutes");
 const marksRoutes = require("./routes/marksRoutes");
 const authRoutes = require("./routes/authRoutes");
+const departmentRoutes = require("./routes/departmentRoutes");
+const facultyRoutes = require("./routes/facultyRoutes");
 
 const app = express();
 
@@ -24,6 +26,8 @@ app.use("/api/subjects", subjectRoutes);
 app.use("/api/attendance", attendanceRoutes);
 app.use("/api/exams", examRoutes);
 app.use("/api/marks", marksRoutes);
+app.use("/api/departments", departmentRoutes);
+app.use("/api/faculty", facultyRoutes);
 
 const PORT = process.env.PORT || 5000;
 

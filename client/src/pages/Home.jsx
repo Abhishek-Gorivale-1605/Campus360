@@ -34,10 +34,18 @@ function Home() {
         <Link to="/marks" className="btn btn-secondary">
           Marks
         </Link>
+        <Link to="/departments" className="btn btn-secondary">
+          Departments
+        </Link>
         {isAdmin && (
-          <Link to="/users" className="btn btn-secondary">
-            Users
-          </Link>
+          <>
+            <Link to="/faculty" className="btn btn-secondary">
+              Faculty
+            </Link>
+            <Link to="/users" className="btn btn-secondary">
+              Users
+            </Link>
+          </>
         )}
       </div>
     </section>

@@ -39,7 +39,11 @@ const subjectSchema = new mongoose.Schema(
         message: "Credits must be a whole number",
       },
     },
-    // Stored as a string in Phase 1; links to Faculty collection in Phase 2
+    faculty: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Faculty",
+      default: null,
+    },
     facultyName: {
       type: String,
       trim: true,
