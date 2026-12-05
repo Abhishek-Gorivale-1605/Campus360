@@ -1,3 +1,13 @@
+function getInitials(name) {
+  const parts = String(name || "")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  if (parts.length === 0) return "?";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
 function StudentTable({ students, onEdit, onDelete, deletingId, canEdit }) {
   if (students.length === 0) {
     return (
@@ -32,7 +42,14 @@ function StudentTable({ students, onEdit, onDelete, deletingId, canEdit }) {
                 <td className="col-mono">
                   <span className="badge badge-neutral">{student.rollNo}</span>
                 </td>
-                <td>{student.name}</td>
+                <td>
+                  <div className="person-cell">
+                    <span className="monogram" aria-hidden="true">
+                      {getInitials(student.name)}
+                    </span>
+                    <span>{student.name}</span>
+                  </div>
+                </td>
                 <td>{student.email}</td>
                 <td>{student.department}</td>
                 <td className="col-num">{student.semester}</td>

@@ -10,6 +10,16 @@ function getErrorMessage(err, fallback) {
   );
 }
 
+function getInitials(name) {
+  const parts = String(name || "")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  if (parts.length === 0) return "?";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
 const EMPTY_FORM = {
   name: "",
   email: "",
@@ -400,7 +410,14 @@ function Faculty() {
                   const isDeleting = deletingId === member._id;
                   return (
                     <tr key={member._id}>
-                      <td>{member.name}</td>
+                      <td>
+                        <div className="person-cell">
+                          <span className="monogram" aria-hidden="true">
+                            {getInitials(member.name)}
+                          </span>
+                          <span>{member.name}</span>
+                        </div>
+                      </td>
                       <td>{member.email}</td>
                       <td>{member.department}</td>
                       <td>{member.designation}</td>

@@ -25,6 +25,208 @@ function groupCounts(items, getKey) {
   }));
 }
 
+function formatNoticeDate(dateStr) {
+  if (!dateStr) return { month: "—", day: "—" };
+  const d = new Date(dateStr);
+  return {
+    month: d.toLocaleDateString("en-US", { month: "short" }).toUpperCase(),
+    day: String(d.getDate()).padStart(2, "0"),
+  };
+}
+
+function AttendanceRingGauge({ percentage, threshold = 75 }) {
+  const safePct = Math.max(0, Math.min(100, Number(percentage) || 0));
+  const radius = 28;
+  const circumference = 2 * Math.PI * radius;
+  const offset = circumference - (safePct / 100) * circumference;
+  const isLow = safePct < threshold;
+
+  return (
+    <div className="masthead-gauge-wrap">
+      <svg width="72" height="72" viewBox="0 0 72 72" aria-hidden="true">
+        <circle
+          cx="36"
+          cy="36"
+          r={radius}
+          fill="none"
+          stroke="#dde3ec"
+          strokeWidth="6"
+        />
+        <circle
+          cx="36"
+          cy="36"
+          r={radius}
+          fill="none"
+          stroke={isLow ? "#991b1b" : "#166534"}
+          strokeWidth="6"
+          strokeLinecap="round"
+          strokeDasharray={circumference}
+          strokeDashoffset={offset}
+          transform="rotate(-90 36 36)"
+        />
+        <text
+          x="36"
+          y="40"
+          textAnchor="middle"
+          className="gauge-ring-text"
+        >
+          {Math.round(safePct)}%
+        </text>
+      </svg>
+      <div>
+        <div style={{ fontWeight: 600, fontSize: "0.875rem" }}>
+          Overall attendance
+        </div>
+        <div style={{ fontSize: "0.78rem", color: "var(--ink-muted)" }}>
+          {isLow
+            ? `Below ${threshold}% minimum`
+            : `Meets ${threshold}% requirement`}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function SvgColumnChart({ title, items }) {
+  const maxVal = Math.max(1, ...items.map((i) => i.value || 0));
+  const width = 440;
+  const height = 190;
+  const padLeft = 30;
+  const padRight = 14;
+  const padTop = 20;
+  const padBottom = 38;
+  const plotW = width - padLeft - padRight;
+  const plotH = height - padTop - padBottom;
+
+  return (
+    <section className="sheet">
+      <div className="sheet-header">
+        <h2>{title}</h2>
+      </div>
+      {items.length === 0 ? (
+        <p className="empty-state">No records available yet.</p>
+      ) : (
+        <div className="svg-chart-wrap">
+          <svg
+            className="svg-chart"
+            viewBox={`0 0 ${width} ${height}`}
+            role="img"
+            aria-label={title}
+          >
+            {[0, 0.5, 1].map((ratio) => {
+              const y = padTop + plotH - ratio * plotH;
+              return (
+                <g key={ratio}>
+                  <line
+                    x1={padLeft}
+                    y1={y}
+                    x2={width - padRight}
+                    y2={y}
+                    stroke="#dde3ec"
+                    strokeDasharray={ratio === 0 ? undefined : "3 3"}
+                  />
+                  <text
+                    x={padLeft - 6}
+                    y={y + 4}
+                    textAnchor="end"
+                    fontSize="10"
+                    fill="#475569"
+                  >
+                    {Math.round(ratio * maxVal)}
+                  </text>
+                </g>
+              );
+            })}
+
+            {items.map((item, idx) => {
+              const slotW = plotW / items.length;
+              const barW = Math.min(44, Math.max(18, slotW * 0.5));
+              const barH = (item.value / maxVal) * plotH;
+              const x = padLeft + idx * slotW + (slotW - barW) / 2;
+              const y = padTop + plotH - barH;
+              const shortLabel =
+                item.label.length > 14
+                  ? `${item.label.slice(0, 13)}…`
+                  : item.label;
+
+              return (
+                <g key={item.label}>
+                  <rect
+                    x={x}
+                    y={y}
+                    width={barW}
+                    height={barH}
+                    rx="3"
+                    fill="#1d3557"
+                  />
+                  <text
+                    x={x + barW / 2}
+                    y={y - 5}
+                    textAnchor="middle"
+                    fontSize="11"
+                    fontWeight="600"
+                    fill="#0f172a"
+                  >
+                    {item.displayValue}
+                  </text>
+                  <text
+                    x={x + barW / 2}
+                    y={height - 14}
+                    textAnchor="middle"
+                    fontSize="10.5"
+                    fill="#475569"
+                  >
+                    {shortLabel}
+                  </text>
+                </g>
+              );
+            })}
+          </svg>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function BarChartSheet({ title, items, fixedMax }) {
+  const maxVal =
+    fixedMax || Math.max(1, ...items.map((item) => item.value || 0));
+
+  return (
+    <section className="sheet">
+      <div className="sheet-header">
+        <h2>{title}</h2>
+      </div>
+      {items.length === 0 ? (
+        <p className="empty-state">No records available yet.</p>
+      ) : (
+        <div className="chart-list">
+          {items.map((item) => {
+            const widthPercent = Math.min(
+              100,
+              Math.max(4, Math.round((item.value / maxVal) * 100))
+            );
+            return (
+              <div key={item.label} className="chart-row">
+                <div className="chart-row-head">
+                  <span>{item.label}</span>
+                  <strong>{item.displayValue}</strong>
+                </div>
+                <div className="chart-track">
+                  <div
+                    className={`chart-fill ${item.colorClass || ""}`}
+                    style={{ width: `${item.value === 0 ? 0 : widthPercent}%` }}
+                  />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </section>
+  );
+}
+
 function MetricIcon({ type }) {
   const props = {
     width: 17,
@@ -85,45 +287,6 @@ function MetricIcon({ type }) {
       <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
       <path d="M13.73 21a2 2 0 0 1-3.46 0" />
     </svg>
-  );
-}
-
-function BarChartSheet({ title, items, fixedMax }) {
-  const maxVal =
-    fixedMax || Math.max(1, ...items.map((item) => item.value || 0));
-
-  return (
-    <section className="sheet">
-      <div className="sheet-header">
-        <h2>{title}</h2>
-      </div>
-      {items.length === 0 ? (
-        <p className="empty-state">No records available yet.</p>
-      ) : (
-        <div className="chart-list">
-          {items.map((item) => {
-            const widthPercent = Math.min(
-              100,
-              Math.max(4, Math.round((item.value / maxVal) * 100))
-            );
-            return (
-              <div key={item.label} className="chart-row">
-                <div className="chart-row-head">
-                  <span>{item.label}</span>
-                  <strong>{item.displayValue}</strong>
-                </div>
-                <div className="chart-track">
-                  <div
-                    className={`chart-fill ${item.colorClass || ""}`}
-                    style={{ width: `${item.value === 0 ? 0 : widthPercent}%` }}
-                  />
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
-    </section>
   );
 }
 
@@ -229,14 +392,40 @@ function Dashboard() {
       ? `${data.student.name} · ${data.student.rollNo} · ${data.student.department} · Semester ${data.student.semester}`
       : `${user?.name || ""} · ${user?.role || ""}`;
 
+  // Calculate overall attendance percentage across all subjects for the student ring gauge
+  let studentOverallAttendance = null;
+  if (user?.role === "student" && data?.attendance?.summary?.length > 0) {
+    const totals = data.attendance.summary.reduce(
+      (acc, row) => ({
+        present: acc.present + row.presentClasses,
+        total: acc.total + row.totalClasses,
+      }),
+      { present: 0, total: 0 }
+    );
+    studentOverallAttendance =
+      totals.total > 0
+        ? Math.round((totals.present / totals.total) * 1000) / 10
+        : 0;
+  }
+
   return (
     <div>
-      <div className="page-header">
-        <div className="page-header-copy">
+      <section className="masthead-banner">
+        <div className="masthead-copy">
+          <div className="masthead-term-pill">
+            Academic Year 2026–27 · Examination &amp; Records Office
+          </div>
           <h1>{pageTitle}</h1>
           <p>{studentLine}</p>
         </div>
-      </div>
+
+        {user?.role === "student" && studentOverallAttendance !== null && (
+          <AttendanceRingGauge
+            percentage={studentOverallAttendance}
+            threshold={data.attendance.threshold}
+          />
+        )}
+      </section>
 
       {isLoading && (
         <div className="alert alert-info">Loading academic records...</div>
@@ -288,43 +477,77 @@ function Dashboard() {
 
           <section className="sheet">
             <div className="sheet-header">
-              <h2>Office shortcuts</h2>
+              <h2>Academic office directory</h2>
             </div>
-            <div className="home-actions">
-              <Link to="/students" className="btn btn-primary">
-                Manage students
+            <div className="module-grid">
+              <Link to="/students" className="module-card">
+                <div>
+                  <span className="module-card-title">Students</span>
+                  <span className="module-card-desc">
+                    {data.students.length} enrolled record(s)
+                  </span>
+                </div>
+                <span className="module-card-arrow">→</span>
               </Link>
-              <Link to="/faculty" className="btn btn-secondary">
-                Manage faculty
+              <Link to="/faculty" className="module-card">
+                <div>
+                  <span className="module-card-title">Faculty</span>
+                  <span className="module-card-desc">
+                    {data.faculty.length} teaching staff
+                  </span>
+                </div>
+                <span className="module-card-arrow">→</span>
               </Link>
-              <Link to="/departments" className="btn btn-secondary">
-                Departments
+              <Link to="/subjects" className="module-card">
+                <div>
+                  <span className="module-card-title">Subjects</span>
+                  <span className="module-card-desc">
+                    {data.subjects.length} course(s) offered
+                  </span>
+                </div>
+                <span className="module-card-arrow">→</span>
               </Link>
-              <Link to="/subjects" className="btn btn-secondary">
-                Subjects
+              <Link to="/exams" className="module-card">
+                <div>
+                  <span className="module-card-title">Examinations</span>
+                  <span className="module-card-desc">
+                    {data.exams.filter((e) => e.date >= today).length} upcoming
+                    schedule(s)
+                  </span>
+                </div>
+                <span className="module-card-arrow">→</span>
               </Link>
-              <Link to="/exams" className="btn btn-secondary">
-                Schedule exams
+              <Link to="/attendance" className="module-card">
+                <div>
+                  <span className="module-card-title">Attendance</span>
+                  <span className="module-card-desc">
+                    Daily sheets &amp; class summaries
+                  </span>
+                </div>
+                <span className="module-card-arrow">→</span>
               </Link>
-              <Link to="/notices" className="btn btn-secondary">
-                Publish notice
-              </Link>
-              <Link to="/users" className="btn btn-secondary">
-                User accounts
+              <Link to="/users" className="module-card">
+                <div>
+                  <span className="module-card-title">User accounts</span>
+                  <span className="module-card-desc">
+                    Admin, faculty &amp; student logins
+                  </span>
+                </div>
+                <span className="module-card-arrow">→</span>
               </Link>
             </div>
           </section>
 
           <div className="two-col-grid">
-            <BarChartSheet
+            <SvgColumnChart
               title="Students by department"
               items={groupCounts(data.students, (s) => s.department)}
             />
-            <BarChartSheet
+            <SvgColumnChart
               title="Subjects by semester"
               items={groupCounts(
                 [...data.subjects].sort((a, b) => a.semester - b.semester),
-                (s) => `Semester ${s.semester}`
+                (s) => `Sem ${s.semester}`
               )}
             />
           </div>
@@ -348,8 +571,8 @@ function Dashboard() {
                 <div className="sheet-header">
                   <h2>
                     {assignedSubjects.length > 0
-                      ? `Assigned subjects (${assignedSubjects.length})`
-                      : `All subjects (${data.subjects.length})`}
+                      ? `Assigned courses (${assignedSubjects.length})`
+                      : `Course directory (${data.subjects.length})`}
                   </h2>
                   <div className="actions-cell">
                     <Link to="/attendance" className="btn btn-small btn-primary">
@@ -367,33 +590,39 @@ function Dashboard() {
                     subjects.
                   </p>
                 ) : (
-                  <div className="table-wrapper">
-                    <table className="ledger-table">
-                      <thead>
-                        <tr>
-                          <th>Code</th>
-                          <th>Subject</th>
-                          <th>Department</th>
-                          <th className="col-num">Semester</th>
-                          <th className="col-num">Credits</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {displaySubjects.map((s) => (
-                          <tr key={s._id}>
-                            <td className="col-mono">
-                              <span className="badge badge-neutral">
-                                {s.code}
-                              </span>
-                            </td>
-                            <td>{s.name}</td>
-                            <td>{s.department}</td>
-                            <td className="col-num">{s.semester}</td>
-                            <td className="col-num">{s.credits}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                  <div className="module-grid">
+                    {displaySubjects.map((s) => (
+                      <div
+                        key={s._id}
+                        className="module-card"
+                        style={{ flexDirection: "column" }}
+                      >
+                        <div
+                          style={{
+                            width: "100%",
+                            display: "flex",
+                            justifyContent: "space-between",
+                            alignItems: "center",
+                          }}
+                        >
+                          <span className="badge badge-neutral">{s.code}</span>
+                          <span
+                            style={{
+                              fontSize: "0.78rem",
+                              color: "var(--ink-muted)",
+                            }}
+                          >
+                            {s.credits} credits
+                          </span>
+                        </div>
+                        <div>
+                          <span className="module-card-title">{s.name}</span>
+                          <span className="module-card-desc">
+                            {s.department} · Semester {s.semester}
+                          </span>
+                        </div>
+                      </div>
+                    ))}
                   </div>
                 )}
               </section>
@@ -640,21 +869,28 @@ function Dashboard() {
             <p className="empty-state">No notices have been published yet.</p>
           ) : (
             <div className="notices-list">
-              {latestNotices.map((notice) => (
-                <article key={notice._id} className="notice-item">
-                  <div className="notice-top">
-                    <h3 className="notice-title">{notice.title}</h3>
-                    <span className="notice-meta">
-                      {notice.createdAt
-                        ? new Date(notice.createdAt).toLocaleDateString()
-                        : ""}
-                    </span>
-                  </div>
-                  <p className="notice-body" style={{ marginBottom: 0 }}>
-                    {notice.body}
-                  </p>
-                </article>
-              ))}
+              {latestNotices.map((notice) => {
+                const stamp = formatNoticeDate(notice.createdAt);
+                return (
+                  <article key={notice._id} className="notice-item">
+                    <div className="notice-date-stub" aria-hidden="true">
+                      <span className="notice-date-month">{stamp.month}</span>
+                      <span className="notice-date-day">{stamp.day}</span>
+                    </div>
+                    <div className="notice-content">
+                      <div className="notice-top">
+                        <h3 className="notice-title">{notice.title}</h3>
+                        <span className="notice-meta">
+                          {notice.postedBy?.name || "Academic Office"}
+                        </span>
+                      </div>
+                      <p className="notice-body" style={{ marginBottom: 0 }}>
+                        {notice.body}
+                      </p>
+                    </div>
+                  </article>
+                );
+              })}
             </div>
           )}
         </section>

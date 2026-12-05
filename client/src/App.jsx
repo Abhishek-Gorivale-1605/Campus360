@@ -15,6 +15,12 @@ import Notices from "./pages/Notices";
 import Users from "./pages/Users";
 import NotFound from "./pages/NotFound";
 
+const TODAY_LABEL = new Date().toLocaleDateString("en-US", {
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+});
+
 const PAGE_LABELS = {
   "/": "Dashboard",
   "/students": "Students",
@@ -45,6 +51,8 @@ function AppShell() {
               <strong>{currentLabel}</strong>
             </div>
             <div className="topbar-meta">
+              <span>{TODAY_LABEL}</span>
+              <span>·</span>
               <span>{user?.email}</span>
               <span className="role-chip">{user?.role}</span>
             </div>

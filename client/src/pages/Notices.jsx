@@ -399,47 +399,63 @@ function Notices() {
           <div className="notices-list">
             {filteredNotices.map((notice) => {
               const isDeleting = deletingId === notice._id;
-              const postedDate = notice.createdAt
-                ? new Date(notice.createdAt).toLocaleDateString()
-                : "";
+              const dateObj = notice.createdAt
+                ? new Date(notice.createdAt)
+                : null;
+              const monthLabel = dateObj
+                ? dateObj
+                    .toLocaleDateString("en-US", { month: "short" })
+                    .toUpperCase()
+                : "—";
+              const dayLabel = dateObj
+                ? String(dateObj.getDate()).padStart(2, "0")
+                : "—";
+              const postedDate = dateObj ? dateObj.toLocaleDateString() : "";
+
               return (
                 <article key={notice._id} className="notice-item">
-                  <div className="notice-top">
-                    <div>
-                      <h3 className="notice-title">{notice.title}</h3>
-                      <p className="notice-meta">
-                        Posted by{" "}
-                        <strong>{notice.postedBy?.name || "Staff"}</strong> (
-                        {notice.postedBy?.role || "admin"}) · {postedDate}
-                      </p>
-                    </div>
-                    <span className="badge badge-info">
-                      {formatAudienceLabel(notice.audience)}
-                    </span>
+                  <div className="notice-date-stub" aria-hidden="true">
+                    <span className="notice-date-month">{monthLabel}</span>
+                    <span className="notice-date-day">{dayLabel}</span>
                   </div>
-
-                  <p className="notice-body">{notice.body}</p>
-
-                  {canManage && (
-                    <div className="actions-cell">
-                      <button
-                        type="button"
-                        className="btn btn-small btn-secondary"
-                        onClick={() => startEdit(notice)}
-                        disabled={isDeleting}
-                      >
-                        Edit
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-small btn-danger"
-                        onClick={() => handleDelete(notice)}
-                        disabled={isDeleting}
-                      >
-                        {isDeleting ? "Deleting..." : "Delete"}
-                      </button>
+                  <div className="notice-content">
+                    <div className="notice-top">
+                      <div>
+                        <h3 className="notice-title">{notice.title}</h3>
+                        <p className="notice-meta">
+                          Posted by{" "}
+                          <strong>{notice.postedBy?.name || "Staff"}</strong> (
+                          {notice.postedBy?.role || "admin"}) · {postedDate}
+                        </p>
+                      </div>
+                      <span className="badge badge-info">
+                        {formatAudienceLabel(notice.audience)}
+                      </span>
                     </div>
-                  )}
+
+                    <p className="notice-body">{notice.body}</p>
+
+                    {canManage && (
+                      <div className="actions-cell">
+                        <button
+                          type="button"
+                          className="btn btn-small btn-secondary"
+                          onClick={() => startEdit(notice)}
+                          disabled={isDeleting}
+                        >
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-small btn-danger"
+                          onClick={() => handleDelete(notice)}
+                          disabled={isDeleting}
+                        >
+                          {isDeleting ? "Deleting..." : "Delete"}
+                        </button>
+                      </div>
+                    )}
+                  </div>
                 </article>
               );
             })}

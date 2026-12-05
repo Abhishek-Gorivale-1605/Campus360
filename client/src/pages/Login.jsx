@@ -101,6 +101,27 @@ function Login() {
             departments, examinations, and user accounts.
           </li>
         </ul>
+
+        <svg
+          className="login-seal-watermark"
+          width="190"
+          height="190"
+          viewBox="0 0 120 120"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          aria-hidden="true"
+        >
+          <circle cx="60" cy="60" r="54" />
+          <circle cx="60" cy="60" r="46" strokeDasharray="3 3" />
+          <circle cx="60" cy="60" r="28" />
+          <path d="M60 20 L65 32 L55 32 Z" />
+          <path d="M60 100 L65 88 L55 88 Z" />
+          <path d="M20 60 L32 65 L32 55 Z" />
+          <path d="M100 60 L88 65 L88 55 Z" />
+          <path d="M44 56 L60 48 L76 56 L60 64 Z" />
+          <path d="M49 60 v9 c6 5 16 5 22 0 v-9" />
+        </svg>
       </div>
 
       <div className="login-form-panel">

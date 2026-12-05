@@ -3,6 +3,8 @@ import api from "../api/axios";
 import { useAuth } from "../context/AuthContext";
 import ExamForm from "../components/ExamForm";
 
+const ISSUED_DATE = new Date().toLocaleDateString();
+
 function getErrorMessage(err, fallback) {
   return (
     err?.response?.data?.message ||
@@ -240,31 +242,81 @@ function Exams() {
             </div>
           </div>
 
-          <div className="report-header">
-            <h3>Campus360 — Examination Hall Ticket</h3>
-            {studentProfile ? (
-              <p className="muted-text" style={{ marginBottom: 0 }}>
-                <strong>{studentProfile.name}</strong> · Roll No:{" "}
-                {studentProfile.rollNo} · {studentProfile.department} · Semester{" "}
-                {studentProfile.semester}
-              </p>
-            ) : (
-              <p className="muted-text" style={{ marginBottom: 0 }}>
-                Timetable for {departmentFilter || "All departments"} ·{" "}
-                {semesterFilter
-                  ? `Semester ${semesterFilter}`
-                  : "All semesters"}
-              </p>
-            )}
-          </div>
-
           {filteredExams.length === 0 ? (
             <p className="empty-state">
               No exams match the current hall ticket filters. Adjust filters or
               schedule an exam first.
             </p>
           ) : (
-            <>
+            <div className="document-frame">
+              <div className="document-masthead">
+                <div className="document-title-group">
+                  <svg
+                    className="document-seal"
+                    width="36"
+                    height="36"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.75"
+                    aria-hidden="true"
+                  >
+                    <circle cx="12" cy="12" r="10" />
+                    <path
+                      d="M22 10v6M2 10l10-5 10 5-10 5z"
+                      transform="scale(0.55) translate(9.5, 9.5)"
+                    />
+                  </svg>
+                  <div>
+                    <h3
+                      style={{
+                        fontFamily: "var(--font-serif)",
+                        fontSize: "1.25rem",
+                        color: "var(--accent-cobalt)",
+                      }}
+                    >
+                      Campus360 — Examination Hall Ticket
+                    </h3>
+                    <div
+                      style={{ fontSize: "0.78rem", color: "var(--ink-muted)" }}
+                    >
+                      Office of the Controller of Examinations · Admit Card
+                    </div>
+                  </div>
+                </div>
+                <span className="badge badge-neutral">
+                  Issued {ISSUED_DATE}
+                </span>
+              </div>
+
+              {studentProfile ? (
+                <div className="document-meta-grid">
+                  <div className="document-meta-item">
+                    <span>Candidate name</span>
+                    <strong>{studentProfile.name}</strong>
+                  </div>
+                  <div className="document-meta-item">
+                    <span>Roll number</span>
+                    <strong>{studentProfile.rollNo}</strong>
+                  </div>
+                  <div className="document-meta-item">
+                    <span>Department</span>
+                    <strong>{studentProfile.department}</strong>
+                  </div>
+                  <div className="document-meta-item">
+                    <span>Semester</span>
+                    <strong>Semester {studentProfile.semester}</strong>
+                  </div>
+                </div>
+              ) : (
+                <p className="muted-text">
+                  Schedule for {departmentFilter || "All departments"} ·{" "}
+                  {semesterFilter
+                    ? `Semester ${semesterFilter}`
+                    : "All semesters"}
+                </p>
+              )}
+
               <div className="table-wrapper">
                 <table className="ledger-table">
                   <thead>
@@ -300,7 +352,7 @@ function Exams() {
                 <span>Student Signature</span>
                 <span>Controller of Examinations</span>
               </div>
-            </>
+            </div>
           )}
         </section>
       )}

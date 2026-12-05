@@ -3,6 +3,8 @@ import api from "../api/axios";
 import { useAuth } from "../context/AuthContext";
 import { downloadCsv } from "../utils/csvExport";
 
+const ISSUED_DATE = new Date().toLocaleDateString();
+
 function getErrorMessage(err, fallback) {
   return (
     err?.response?.data?.message ||
@@ -535,15 +537,59 @@ function Marks() {
               No examination marks have been recorded for this student yet.
             </p>
           ) : (
-            <>
-              <div className="report-header">
-                <h3>Campus360 — Academic Report Card</h3>
-                <p className="muted-text" style={{ marginBottom: 0 }}>
-                  <strong>{studentReport.student.name}</strong> · Roll No:{" "}
-                  {studentReport.student.rollNo} ·{" "}
-                  {studentReport.student.department} · Semester{" "}
-                  {studentReport.student.semester}
-                </p>
+            <div className="document-frame">
+              <div className="document-masthead">
+                <div className="document-title-group">
+                  <svg
+                    className="document-seal"
+                    width="36"
+                    height="36"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.75"
+                    aria-hidden="true"
+                  >
+                    <circle cx="12" cy="12" r="10" />
+                    <path d="M22 10v6M2 10l10-5 10 5-10 5z" transform="scale(0.55) translate(9.5, 9.5)" />
+                  </svg>
+                  <div>
+                    <h3
+                      style={{
+                        fontFamily: "var(--font-serif)",
+                        fontSize: "1.25rem",
+                        color: "var(--accent-cobalt)",
+                      }}
+                    >
+                      Campus360 — Academic Report Card
+                    </h3>
+                    <div style={{ fontSize: "0.78rem", color: "var(--ink-muted)" }}>
+                      Office of the Controller of Examinations · Official Grade Transcript
+                    </div>
+                  </div>
+                </div>
+                <span className="badge badge-neutral">
+                  Issued {ISSUED_DATE}
+                </span>
+              </div>
+
+              <div className="document-meta-grid">
+                <div className="document-meta-item">
+                  <span>Student name</span>
+                  <strong>{studentReport.student.name}</strong>
+                </div>
+                <div className="document-meta-item">
+                  <span>Roll number</span>
+                  <strong>{studentReport.student.rollNo}</strong>
+                </div>
+                <div className="document-meta-item">
+                  <span>Department</span>
+                  <strong>{studentReport.student.department}</strong>
+                </div>
+                <div className="document-meta-item">
+                  <span>Semester</span>
+                  <strong>Semester {studentReport.student.semester}</strong>
+                </div>
               </div>
 
               <div className="summary-grid">
@@ -628,11 +674,16 @@ function Marks() {
                 </table>
               </div>
 
+              <div className="grading-legend">
+                <strong>Grading scale:</strong> O ≥ 90% (10) · A ≥ 80% (9) · B ≥
+                70% (8) · C ≥ 60% (7) · D ≥ 50% (6) · F &lt; 50% (0)
+              </div>
+
               <div className="signature-row">
                 <span>Student Signature</span>
                 <span>Controller of Examinations</span>
               </div>
-            </>
+            </div>
           )}
         </section>
       )}
