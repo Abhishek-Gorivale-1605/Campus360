@@ -548,6 +548,78 @@ body {
   color: #1e3a8a;
 }
 
+.signature-row {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 2.25rem;
+  padding-top: 0.75rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #374151;
+}
+
+.signature-row span {
+  border-top: 1px solid #9ca3af;
+  padding-top: 0.35rem;
+  min-width: 180px;
+  text-align: center;
+}
+
+/* Lightweight CSS dashboard charts */
+.charts-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+
+.chart-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.chart-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.chart-row-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+}
+
+.chart-track {
+  width: 100%;
+  height: 10px;
+  background-color: #e5e7eb;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.chart-fill {
+  height: 100%;
+  background-color: #2563eb;
+  border-radius: 999px;
+  transition: width 0.25s ease;
+}
+
+.chart-fill.chart-success {
+  background-color: #16a34a;
+}
+
+.chart-fill.chart-danger {
+  background-color: #dc2626;
+}
+
+@media (max-width: 720px) {
+  .charts-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media print {
   body {
     background-color: #ffffff;

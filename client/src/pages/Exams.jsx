@@ -23,10 +23,13 @@ function getTodayDateString() {
 function Exams() {
   const { user } = useAuth();
   const isAdmin = user?.role === "admin";
+  const isStudent = user?.role === "student";
 
   const [exams, setExams] = useState([]);
   const [subjects, setSubjects] = useState([]);
+  const [studentProfile, setStudentProfile] = useState(null);
   const [editingExam, setEditingExam] = useState(null);
+  const [showHallTicket, setShowHallTicket] = useState(false);
 
   const [departmentFilter, setDepartmentFilter] = useState("");
   const [semesterFilter, setSemesterFilter] = useState("");
@@ -45,16 +48,22 @@ function Exams() {
       setError("");
       setSuccess("");
       try {
-        const [examsRes, subjectsRes] = await Promise.all([
-          api.get("/exams"),
-          api.get("/subjects"),
-        ]);
+        const requests = [api.get("/exams"), api.get("/subjects")];
+        if (isStudent && user?.profile) {
+          requests.push(api.get(`/students/${user.profile}`));
+        }
+        const [examsRes, subjectsRes, studentRes] = await Promise.all(requests);
         const examList = Array.isArray(examsRes.data) ? examsRes.data : [];
         const subjectList = Array.isArray(subjectsRes.data)
           ? subjectsRes.data
           : [];
         setExams(examList);
         setSubjects(subjectList);
+        if (studentRes?.data) {
+          setStudentProfile(studentRes.data);
+          setDepartmentFilter(studentRes.data.department || "");
+          setSemesterFilter(String(studentRes.data.semester || ""));
+        }
         setSuccess(`Loaded ${examList.length} exam(s).`);
       } catch (err) {
         setError(getErrorMessage(err, "Failed to load exams."));
@@ -64,7 +73,7 @@ function Exams() {
     }
 
     fetchExamsAndSubjects();
-  }, []);
+  }, [isStudent, user?.profile]);
 
   async function handleFormSubmit(formValues) {
     setIsSubmitting(true);
@@ -161,17 +170,101 @@ function Exams() {
       {success && <div className="alert alert-success">{success}</div>}
 
       {isAdmin && (
-        <ExamForm
-          key={editingExam ? editingExam._id : "add"}
-          subjects={subjects}
-          initialData={editingExam}
-          onSubmit={handleFormSubmit}
-          onCancel={() => setEditingExam(null)}
-          isSubmitting={isSubmitting}
-        />
+        <div className={showHallTicket ? "no-print" : ""}>
+          <ExamForm
+            key={editingExam ? editingExam._id : "add"}
+            subjects={subjects}
+            initialData={editingExam}
+            onSubmit={handleFormSubmit}
+            onCancel={() => setEditingExam(null)}
+            isSubmitting={isSubmitting}
+          />
+        </div>
       )}
 
-      <section className="card">
+      {showHallTicket && (
+        <section className="card printable-report">
+          <div className="table-toolbar no-print">
+            <h2>Examination Hall Ticket</h2>
+            <div className="filter-controls">
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() => window.print()}
+              >
+                Print Hall Ticket
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => setShowHallTicket(false)}
+              >
+                Close
+              </button>
+            </div>
+          </div>
+
+          <div className="report-header">
+            <h3>Campus360 — Examination Hall Ticket</h3>
+            {studentProfile ? (
+              <p className="muted-text" style={{ marginBottom: 0 }}>
+                <strong>{studentProfile.name}</strong> (Roll No:{" "}
+                {studentProfile.rollNo}) • {studentProfile.department}, Semester{" "}
+                {studentProfile.semester}
+              </p>
+            ) : (
+              <p className="muted-text" style={{ marginBottom: 0 }}>
+                Schedule for {departmentFilter || "All Departments"} •{" "}
+                {semesterFilter
+                  ? `Semester ${semesterFilter}`
+                  : "All Semesters"}
+              </p>
+            )}
+          </div>
+
+          {filteredExams.length === 0 ? (
+            <p className="empty-state">
+              No exams match the current Hall Ticket filter.
+            </p>
+          ) : (
+            <>
+              <div className="table-wrapper">
+                <table className="student-table">
+                  <thead>
+                    <tr>
+                      <th>Subject Code</th>
+                      <th>Subject Name</th>
+                      <th>Exam Title</th>
+                      <th>Date</th>
+                      <th>Start Time</th>
+                      <th>Duration</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredExams.map((exam) => (
+                      <tr key={exam._id}>
+                        <td>{exam.subject?.code || "—"}</td>
+                        <td>{exam.subject?.name || "—"}</td>
+                        <td>{exam.title}</td>
+                        <td>{exam.date}</td>
+                        <td>{exam.startTime}</td>
+                        <td>{exam.durationMinutes} min</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="signature-row">
+                <span>Student Signature</span>
+                <span>Controller of Examinations</span>
+              </div>
+            </>
+          )}
+        </section>
+      )}
+
+      <section className={showHallTicket ? "card no-print" : "card"}>
         <div className="table-toolbar">
           <h2>Exam Schedule ({filteredExams.length})</h2>
           <div className="filter-controls">
@@ -211,6 +304,14 @@ function Exams() {
               />
               Upcoming only
             </label>
+
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => setShowHallTicket((prev) => !prev)}
+            >
+              {showHallTicket ? "Hide Hall Ticket" : "Hall Ticket"}
+            </button>
           </div>
         </div>
 

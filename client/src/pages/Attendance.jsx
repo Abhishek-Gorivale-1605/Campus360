@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import api from "../api/axios";
 import { useAuth } from "../context/AuthContext";
+import { downloadCsv } from "../utils/csvExport";
 
 function getErrorMessage(err, fallback) {
   return (
@@ -492,19 +493,54 @@ function Attendance() {
         <section className="card">
           <div className="table-toolbar">
             <h2>Class Attendance Summary</h2>
-            <select
-              className="filter-select"
-              value={selectedSubjectId}
-              onChange={(e) => setSelectedSubjectId(e.target.value)}
-              aria-label="Select subject for class summary"
-            >
-              <option value="">Select Subject</option>
-              {subjects.map((subj) => (
-                <option key={subj._id} value={subj._id}>
-                  {subj.code} - {subj.name}
-                </option>
-              ))}
-            </select>
+            <div className="filter-controls">
+              <select
+                className="filter-select"
+                value={selectedSubjectId}
+                onChange={(e) => setSelectedSubjectId(e.target.value)}
+                aria-label="Select subject for class summary"
+              >
+                <option value="">Select Subject</option>
+                {subjects.map((subj) => (
+                  <option key={subj._id} value={subj._id}>
+                    {subj.code} - {subj.name}
+                  </option>
+                ))}
+              </select>
+              {classSummary && classSummary.students.length > 0 && (
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={() =>
+                    downloadCsv(
+                      `attendance_${classSummary.subject?.code || "class"}.csv`,
+                      [
+                        "Roll No",
+                        "Student Name",
+                        "Present",
+                        "Absent",
+                        "Total Classes",
+                        "Percentage",
+                        "Status",
+                      ],
+                      classSummary.students.map((row) => [
+                        row.student.rollNo,
+                        row.student.name,
+                        row.presentClasses,
+                        row.absentClasses,
+                        row.totalClasses,
+                        `${row.percentage}%`,
+                        row.isLow
+                          ? `Below ${classSummary.threshold}%`
+                          : "Good",
+                      ])
+                    )
+                  }
+                >
+                  Export CSV
+                </button>
+              )}
+            </div>
           </div>
 
           {!classSummary || classSummary.students.length === 0 ? (
@@ -569,21 +605,56 @@ function Attendance() {
             <h2>
               {isStudent ? "My Attendance Report" : "Student Attendance Report"}
             </h2>
-            {!isStudent && (
-              <select
-                className="filter-select"
-                value={selectedStudentId}
-                onChange={(e) => setSelectedStudentId(e.target.value)}
-                aria-label="Select student for attendance report"
-              >
-                <option value="">Select Student</option>
-                {students.map((st) => (
-                  <option key={st._id} value={st._id}>
-                    {st.rollNo} - {st.name}
-                  </option>
-                ))}
-              </select>
-            )}
+            <div className="filter-controls">
+              {!isStudent && (
+                <select
+                  className="filter-select"
+                  value={selectedStudentId}
+                  onChange={(e) => setSelectedStudentId(e.target.value)}
+                  aria-label="Select student for attendance report"
+                >
+                  <option value="">Select Student</option>
+                  {students.map((st) => (
+                    <option key={st._id} value={st._id}>
+                      {st.rollNo} - {st.name}
+                    </option>
+                  ))}
+                </select>
+              )}
+              {studentSummary && studentSummary.summary.length > 0 && (
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={() =>
+                    downloadCsv(
+                      `attendance_${studentSummary.student.rollNo}.csv`,
+                      [
+                        "Code",
+                        "Subject",
+                        "Present",
+                        "Absent",
+                        "Total Classes",
+                        "Percentage",
+                        "Status",
+                      ],
+                      studentSummary.summary.map((row) => [
+                        row.subject.code,
+                        row.subject.name,
+                        row.presentClasses,
+                        row.absentClasses,
+                        row.totalClasses,
+                        `${row.percentage}%`,
+                        row.isLow
+                          ? `Below ${studentSummary.threshold}%`
+                          : "Good",
+                      ])
+                    )
+                  }
+                >
+                  Export CSV
+                </button>
+              )}
+            </div>
           </div>
 
           {!studentSummary || studentSummary.summary.length === 0 ? (

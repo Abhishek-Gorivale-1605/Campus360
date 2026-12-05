@@ -11,6 +11,59 @@ function getTodayDateString() {
   return `${year}-${month}-${day}`;
 }
 
+function groupCounts(items, getKey) {
+  const counts = new Map();
+  for (const item of items) {
+    const key = getKey(item);
+    if (!key) continue;
+    counts.set(key, (counts.get(key) || 0) + 1);
+  }
+  return Array.from(counts.entries()).map(([label, value]) => ({
+    label,
+    value,
+    displayValue: String(value),
+  }));
+}
+
+function BarChartCard({ title, items, fixedMax }) {
+  const maxVal =
+    fixedMax || Math.max(1, ...items.map((item) => item.value || 0));
+
+  return (
+    <section className="card">
+      <div className="card-header">
+        <h2>{title}</h2>
+      </div>
+      {items.length === 0 ? (
+        <p className="empty-state">No data available yet.</p>
+      ) : (
+        <div className="chart-list">
+          {items.map((item) => {
+            const widthPercent = Math.min(
+              100,
+              Math.max(4, Math.round((item.value / maxVal) * 100))
+            );
+            return (
+              <div key={item.label} className="chart-row">
+                <div className="chart-row-head">
+                  <span>{item.label}</span>
+                  <strong>{item.displayValue}</strong>
+                </div>
+                <div className="chart-track">
+                  <div
+                    className={`chart-fill ${item.colorClass || ""}`}
+                    style={{ width: `${item.value === 0 ? 0 : widthPercent}%` }}
+                  />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </section>
+  );
+}
+
 function Dashboard() {
   const { user } = useAuth();
   const [data, setData] = useState(null);
@@ -166,6 +219,20 @@ function Dashboard() {
               </Link>
             </div>
           </section>
+
+          <div className="charts-grid">
+            <BarChartCard
+              title="Students by Department"
+              items={groupCounts(data.students, (s) => s.department)}
+            />
+            <BarChartCard
+              title="Subjects by Semester"
+              items={groupCounts(
+                [...data.subjects].sort((a, b) => a.semester - b.semester),
+                (s) => `Semester ${s.semester}`
+              )}
+            />
+          </div>
         </>
       )}
 
@@ -343,6 +410,29 @@ function Dashboard() {
                   </div>
                 )}
               </section>
+
+              <div className="charts-grid">
+                <BarChartCard
+                  title="Attendance by Subject (%)"
+                  fixedMax={100}
+                  items={(data.attendance?.summary || []).map((row) => ({
+                    label: `${row.subject.code} - ${row.subject.name}`,
+                    value: row.percentage,
+                    displayValue: `${row.percentage}%`,
+                    colorClass: row.isLow ? "chart-danger" : "chart-success",
+                  }))}
+                />
+                <BarChartCard
+                  title="Exam Performance (%)"
+                  fixedMax={100}
+                  items={(data.marks?.results || []).map((res) => ({
+                    label: `${res.exam?.title} (${res.exam?.subject?.code || ""})`,
+                    value: res.percentage,
+                    displayValue: `${res.percentage}% (${res.grade})`,
+                    colorClass: res.passed ? "" : "chart-danger",
+                  }))}
+                />
+              </div>
 
               <section className="card">
                 <div className="card-header">

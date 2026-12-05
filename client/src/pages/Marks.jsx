@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import api from "../api/axios";
 import { useAuth } from "../context/AuthContext";
+import { downloadCsv } from "../utils/csvExport";
 
 function getErrorMessage(err, fallback) {
   return (
@@ -265,22 +266,58 @@ function Marks() {
         <section className="card">
           <div className="table-toolbar">
             <h2>Enter / Edit Marks</h2>
-            <select
-              className="filter-select"
-              value={selectedExamId}
-              onChange={(e) => {
-                setSelectedExamId(e.target.value);
-                setSuccess("");
-              }}
-              aria-label="Select exam for marks entry"
-            >
-              <option value="">Select Exam</option>
-              {exams.map((exam) => (
-                <option key={exam._id} value={exam._id}>
-                  {exam.title} — {exam.subject?.code} ({exam.date})
-                </option>
-              ))}
-            </select>
+            <div className="filter-controls">
+              <select
+                className="filter-select"
+                value={selectedExamId}
+                onChange={(e) => {
+                  setSelectedExamId(e.target.value);
+                  setSuccess("");
+                }}
+                aria-label="Select exam for marks entry"
+              >
+                <option value="">Select Exam</option>
+                {exams.map((exam) => (
+                  <option key={exam._id} value={exam._id}>
+                    {exam.title} — {exam.subject?.code} ({exam.date})
+                  </option>
+                ))}
+              </select>
+              {selectedExam && matchingStudents.length > 0 && (
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={() =>
+                    downloadCsv(
+                      `marks_${selectedExam.subject?.code || "exam"}_${selectedExam.date}.csv`,
+                      [
+                        "Roll No",
+                        "Student Name",
+                        "Marks Obtained",
+                        "Max Marks",
+                        "Percentage",
+                        "Grade",
+                        "Result",
+                      ],
+                      matchingStudents.map((st) => {
+                        const saved = savedResultsMap[st._id];
+                        return [
+                          st.rollNo,
+                          st.name,
+                          saved ? saved.marksObtained : "",
+                          selectedExam.maxMarks,
+                          saved ? `${saved.percentage}%` : "",
+                          saved ? saved.grade : "",
+                          saved ? saved.status : "Not Entered",
+                        ];
+                      })
+                    )
+                  }
+                >
+                  Export CSV
+                </button>
+              )}
+            </div>
           </div>
 
           {selectedExam && (
@@ -409,13 +446,50 @@ function Marks() {
                 </select>
               )}
               {studentReport && studentReport.results.length > 0 && (
-                <button
-                  type="button"
-                  className="btn btn-secondary"
-                  onClick={() => window.print()}
-                >
-                  Print Report Card
-                </button>
+                <>
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    onClick={() =>
+                      downloadCsv(
+                        `results_${studentReport.student.rollNo}.csv`,
+                        [
+                          "Exam",
+                          "Subject Code",
+                          "Subject Name",
+                          "Date",
+                          "Marks Obtained",
+                          "Max Marks",
+                          "Pass Marks",
+                          "Percentage",
+                          "Grade",
+                          "Result",
+                        ],
+                        studentReport.results.map((res) => [
+                          res.exam?.title || "",
+                          res.exam?.subject?.code || "",
+                          res.exam?.subject?.name || "",
+                          res.exam?.date || "",
+                          res.marksObtained,
+                          res.maxMarks,
+                          res.passMarks,
+                          `${res.percentage}%`,
+                          res.grade,
+                          res.status,
+                        ])
+                      )
+                    }
+                  >
+                    Export CSV
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    onClick={() => window.print()}
+                  >
+                    Print Report Card
+                  </button>
+                </>
               )}
             </div>
           </div>
