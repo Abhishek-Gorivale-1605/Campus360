@@ -31,7 +31,7 @@ function Navbar() {
                   isActive ? "nav-link active" : "nav-link"
                 }
               >
-                Home
+                Dashboard
               </NavLink>
               {canViewStudents && (
                 <NavLink

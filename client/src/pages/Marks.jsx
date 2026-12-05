@@ -389,24 +389,35 @@ function Marks() {
       )}
 
       {effectiveTab === "results" && (!isStudent || user?.profile) && (
-        <section className="card">
-          <div className="table-toolbar">
+        <section className="card printable-report">
+          <div className="table-toolbar no-print">
             <h2>{isStudent ? "My Results" : "Student Results"}</h2>
-            {!isStudent && (
-              <select
-                className="filter-select"
-                value={selectedStudentId}
-                onChange={(e) => setSelectedStudentId(e.target.value)}
-                aria-label="Select student for results"
-              >
-                <option value="">Select Student</option>
-                {students.map((st) => (
-                  <option key={st._id} value={st._id}>
-                    {st.rollNo} - {st.name}
-                  </option>
-                ))}
-              </select>
-            )}
+            <div className="filter-controls">
+              {!isStudent && (
+                <select
+                  className="filter-select"
+                  value={selectedStudentId}
+                  onChange={(e) => setSelectedStudentId(e.target.value)}
+                  aria-label="Select student for results"
+                >
+                  <option value="">Select Student</option>
+                  {students.map((st) => (
+                    <option key={st._id} value={st._id}>
+                      {st.rollNo} - {st.name}
+                    </option>
+                  ))}
+                </select>
+              )}
+              {studentReport && studentReport.results.length > 0 && (
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={() => window.print()}
+                >
+                  Print Report Card
+                </button>
+              )}
+            </div>
           </div>
 
           {!studentReport || studentReport.results.length === 0 ? (
@@ -415,6 +426,16 @@ function Marks() {
             </p>
           ) : (
             <>
+              <div className="report-header">
+                <h3>Campus360 — Academic Report Card</h3>
+                <p className="muted-text" style={{ marginBottom: 0 }}>
+                  <strong>{studentReport.student.name}</strong> (Roll No:{" "}
+                  {studentReport.student.rollNo}) •{" "}
+                  {studentReport.student.department}, Semester{" "}
+                  {studentReport.student.semester}
+                </p>
+              </div>
+
               <div className="summary-grid">
                 <div className="summary-box">
                   <span className="summary-label">Total Marks</span>
@@ -428,8 +449,10 @@ function Marks() {
                   <strong>{studentReport.summary.overallPercentage}%</strong>
                 </div>
                 <div className="summary-box">
-                  <span className="summary-label">Overall Grade</span>
-                  <strong>{studentReport.summary.grade}</strong>
+                  <span className="summary-label">SGPA / Grade</span>
+                  <strong>
+                    {studentReport.summary.sgpa} ({studentReport.summary.grade})
+                  </strong>
                 </div>
                 <div className="summary-box">
                   <span className="summary-label">Overall Status</span>

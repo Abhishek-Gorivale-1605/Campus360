@@ -5,12 +5,12 @@ const Student = require("../models/Student");
 
 // Default percentage-based grading scale (easy to adjust here)
 const GRADE_SCALE = [
-  { grade: "O", minPercentage: 90 },
-  { grade: "A", minPercentage: 80 },
-  { grade: "B", minPercentage: 70 },
-  { grade: "C", minPercentage: 60 },
-  { grade: "D", minPercentage: 50 },
-  { grade: "F", minPercentage: 0 },
+  { grade: "O", minPercentage: 90, points: 10 },
+  { grade: "A", minPercentage: 80, points: 9 },
+  { grade: "B", minPercentage: 70, points: 8 },
+  { grade: "C", minPercentage: 60, points: 7 },
+  { grade: "D", minPercentage: 50, points: 6 },
+  { grade: "F", minPercentage: 0, points: 0 },
 ];
 
 function calculateGrade(percentage) {
@@ -20,6 +20,11 @@ function calculateGrade(percentage) {
     }
   }
   return "F";
+}
+
+function getGradePoints(grade) {
+  const match = GRADE_SCALE.find((band) => band.grade === grade);
+  return match ? match.points : 0;
 }
 
 function formatMarksResult(doc) {
@@ -194,11 +199,16 @@ const getStudentMarks = async (req, res) => {
 
     let totalObtained = 0;
     let totalMaxMarks = 0;
+    let totalCredits = 0;
+    let weightedPoints = 0;
     let allPassed = results.length > 0;
 
     for (const r of results) {
       totalObtained += r.marksObtained;
       totalMaxMarks += r.maxMarks;
+      const credits = Number(r.exam?.subject?.credits) || 1;
+      totalCredits += credits;
+      weightedPoints += getGradePoints(r.grade) * credits;
       if (!r.passed) {
         allPassed = false;
       }
@@ -208,6 +218,10 @@ const getStudentMarks = async (req, res) => {
       totalMaxMarks > 0
         ? Math.round((totalObtained / totalMaxMarks) * 10000) / 100
         : 0;
+    const sgpa =
+      totalCredits > 0
+        ? Math.round((weightedPoints / totalCredits) * 100) / 100
+        : 0;
 
     return res.status(200).json({
       student,
@@ -216,6 +230,7 @@ const getStudentMarks = async (req, res) => {
         totalObtained,
         totalMaxMarks,
         overallPercentage,
+        sgpa,
         grade: results.length > 0 ? calculateGrade(overallPercentage) : "-",
         overallStatus:
           results.length === 0 ? "No Results" : allPassed ? "Pass" : "Fail",
