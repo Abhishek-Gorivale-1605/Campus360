@@ -2,6 +2,7 @@ require("dotenv").config();
 const express = require("express");
 const cors = require("cors");
 const connectDB = require("./config/db");
+const studentRoutes = require("./routes/studentRoutes");
 
 const app = express();
 
@@ -11,6 +12,8 @@ app.use(express.json());
 app.get("/", (req, res) => {
   res.json({ message: "Campus360 API is running" });
 });
+
+app.use("/api/students", studentRoutes);
 
 const PORT = process.env.PORT || 5000;
 

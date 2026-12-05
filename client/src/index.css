@@ -178,16 +178,19 @@ body {
 }
 
 .form-group input,
-.search-input {
+.search-input,
+.filter-select {
   padding: 0.55rem 0.75rem;
   border: 1px solid #d1d5db;
   border-radius: 6px;
   font-size: 0.95rem;
   font-family: inherit;
+  background-color: #ffffff;
 }
 
 .form-group input:focus,
-.search-input:focus {
+.search-input:focus,
+.filter-select:focus {
   outline: 2px solid #93c5fd;
   border-color: #2563eb;
 }
@@ -261,8 +264,15 @@ body {
   margin-bottom: 1rem;
 }
 
+.filter-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
 .search-input {
-  width: 260px;
+  width: 240px;
   max-width: 100%;
 }
 
@@ -312,6 +322,8 @@ body {
     grid-template-columns: 1fr;
   }
 
+  .filter-controls,
+  .filter-select,
   .search-input {
     width: 100%;
   }

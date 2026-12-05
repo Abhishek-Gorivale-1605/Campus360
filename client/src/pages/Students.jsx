@@ -15,6 +15,8 @@ function getErrorMessage(err, fallback) {
 function Students() {
   const [students, setStudents] = useState([]);
   const [search, setSearch] = useState("");
+  const [departmentFilter, setDepartmentFilter] = useState("");
+  const [semesterFilter, setSemesterFilter] = useState("");
   const [editingStudent, setEditingStudent] = useState(null);
 
   const [isLoading, setIsLoading] = useState(false);
@@ -69,7 +71,7 @@ function Students() {
         const created =
           response.data?.student || response.data?.data || response.data;
 
-        setStudents((prev) => [...prev, created]);
+        setStudents((prev) => [created, ...prev]);
         setSuccess("Student added successfully.");
       }
       return true;
@@ -117,13 +119,23 @@ function Students() {
     }
   }
 
-  // Case-insensitive search across student name and roll number
+  // Build a sorted list of unique departments present in the loaded students
+  const departments = Array.from(
+    new Set(students.map((s) => s.department).filter(Boolean))
+  ).sort();
+
+  // Case-insensitive search plus optional department and semester filters
   const query = search.trim().toLowerCase();
   const filteredStudents = students.filter((student) => {
-    if (!query) return true;
-    const nameMatch = (student.name || "").toLowerCase().includes(query);
-    const rollMatch = (student.rollNo || "").toLowerCase().includes(query);
-    return nameMatch || rollMatch;
+    const matchesSearch =
+      !query ||
+      (student.name || "").toLowerCase().includes(query) ||
+      (student.rollNo || "").toLowerCase().includes(query);
+    const matchesDept =
+      !departmentFilter || student.department === departmentFilter;
+    const matchesSem =
+      !semesterFilter || String(student.semester) === semesterFilter;
+    return matchesSearch && matchesDept && matchesSem;
   });
 
   return (
@@ -156,14 +168,44 @@ function Students() {
       <section className="card">
         <div className="table-toolbar">
           <h2>Student List ({filteredStudents.length})</h2>
-          <input
-            type="text"
-            className="search-input"
-            placeholder="Search by name or roll no..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            aria-label="Search students by name or roll number"
-          />
+          <div className="filter-controls">
+            <select
+              className="filter-select"
+              value={departmentFilter}
+              onChange={(e) => setDepartmentFilter(e.target.value)}
+              aria-label="Filter by department"
+            >
+              <option value="">All Departments</option>
+              {departments.map((dept) => (
+                <option key={dept} value={dept}>
+                  {dept}
+                </option>
+              ))}
+            </select>
+
+            <select
+              className="filter-select"
+              value={semesterFilter}
+              onChange={(e) => setSemesterFilter(e.target.value)}
+              aria-label="Filter by semester"
+            >
+              <option value="">All Semesters</option>
+              {[1, 2, 3, 4, 5, 6, 7, 8].map((sem) => (
+                <option key={sem} value={String(sem)}>
+                  Semester {sem}
+                </option>
+              ))}
+            </select>
+
+            <input
+              type="text"
+              className="search-input"
+              placeholder="Search by name or roll no..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              aria-label="Search students by name or roll number"
+            />
+          </div>
         </div>
 
         <StudentTable
