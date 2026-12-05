@@ -4,11 +4,17 @@ const {
   getMarks,
   getStudentMarks,
 } = require("../controllers/marksController");
+const { protect, authorize } = require("../middleware/auth");
 
 const router = express.Router();
 
-router.post("/", saveMarks);
-router.get("/", getMarks);
-router.get("/student/:studentId", getStudentMarks);
+router.post("/", protect, authorize("admin", "faculty"), saveMarks);
+router.get("/", protect, authorize("admin", "faculty"), getMarks);
+router.get(
+  "/student/:studentId",
+  protect,
+  authorize("admin", "faculty", "student"),
+  getStudentMarks
+);
 
 module.exports = router;

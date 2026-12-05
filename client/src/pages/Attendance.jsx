@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import api from "../api/axios";
+import { useAuth } from "../context/AuthContext";
 
 function getErrorMessage(err, fallback) {
   return (
@@ -19,6 +20,9 @@ function getTodayDateString() {
 }
 
 function Attendance() {
+  const { user } = useAuth();
+  const isStudent = user?.role === "student";
+
   const [activeTab, setActiveTab] = useState("mark");
 
   // Master data for dropdowns and matching students
@@ -35,7 +39,9 @@ function Attendance() {
 
   // Class summary & Student view state
   const [classSummary, setClassSummary] = useState(null);
-  const [selectedStudentId, setSelectedStudentId] = useState("");
+  const [selectedStudentId, setSelectedStudentId] = useState(() =>
+    user?.role === "student" ? user.profile || "" : ""
+  );
   const [studentSummary, setStudentSummary] = useState(null);
 
   // Loading & feedback state
@@ -46,8 +52,10 @@ function Attendance() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
-  // Load subjects and students once when page opens
+  // Load subjects and students once for Admin / Faculty
   useEffect(() => {
+    if (isStudent) return;
+
     async function loadInitialData() {
       setIsLoadingMeta(true);
       setError("");
@@ -76,7 +84,7 @@ function Attendance() {
     }
 
     loadInitialData();
-  }, []);
+  }, [isStudent]);
 
   const selectedSubject = subjects.find((s) => s._id === selectedSubjectId) || null;
 
@@ -256,39 +264,44 @@ function Attendance() {
     }
   }
 
+  const effectiveTab = isStudent ? "student" : activeTab;
+
   return (
     <div className="students-page">
       <div className="page-header">
         <h1>Attendance</h1>
         <p>
-          Mark daily attendance, review class summaries, and track per-subject
-          attendance percentages.
+          {isStudent
+            ? "View your per-subject attendance percentages and warnings."
+            : "Mark daily attendance, review class summaries, and track per-subject attendance percentages."}
         </p>
       </div>
 
-      <div className="tab-bar" role="tablist" aria-label="Attendance views">
-        <button
-          type="button"
-          className={activeTab === "mark" ? "tab-btn active" : "tab-btn"}
-          onClick={() => setActiveTab("mark")}
-        >
-          Mark / Edit Attendance
-        </button>
-        <button
-          type="button"
-          className={activeTab === "summary" ? "tab-btn active" : "tab-btn"}
-          onClick={() => setActiveTab("summary")}
-        >
-          Class Summary
-        </button>
-        <button
-          type="button"
-          className={activeTab === "student" ? "tab-btn active" : "tab-btn"}
-          onClick={() => setActiveTab("student")}
-        >
-          Student View
-        </button>
-      </div>
+      {!isStudent && (
+        <div className="tab-bar" role="tablist" aria-label="Attendance views">
+          <button
+            type="button"
+            className={activeTab === "mark" ? "tab-btn active" : "tab-btn"}
+            onClick={() => setActiveTab("mark")}
+          >
+            Mark / Edit Attendance
+          </button>
+          <button
+            type="button"
+            className={activeTab === "summary" ? "tab-btn active" : "tab-btn"}
+            onClick={() => setActiveTab("summary")}
+          >
+            Class Summary
+          </button>
+          <button
+            type="button"
+            className={activeTab === "student" ? "tab-btn active" : "tab-btn"}
+            onClick={() => setActiveTab("student")}
+          >
+            Student View
+          </button>
+        </div>
+      )}
 
       {(isLoadingMeta || isLoadingSheet || isSaving || isLoadingStudent) && (
         <div className="alert alert-info">
@@ -298,7 +311,16 @@ function Attendance() {
       {error && <div className="alert alert-error">{error}</div>}
       {success && <div className="alert alert-success">{success}</div>}
 
-      {activeTab === "mark" && (
+      {isStudent && !user?.profile && (
+        <section className="card">
+          <p className="empty-state">
+            Your login account is not linked to a student profile yet. Ask an
+            Admin to link your account on the Users page.
+          </p>
+        </section>
+      )}
+
+      {effectiveTab === "mark" && (
         <form className="card" onSubmit={handleSaveAttendance} noValidate>
           <div className="card-header">
             <h2>
@@ -466,7 +488,7 @@ function Attendance() {
         </form>
       )}
 
-      {activeTab === "summary" && (
+      {effectiveTab === "summary" && (
         <section className="card">
           <div className="table-toolbar">
             <h2>Class Attendance Summary</h2>
@@ -541,23 +563,27 @@ function Attendance() {
         </section>
       )}
 
-      {activeTab === "student" && (
+      {effectiveTab === "student" && (!isStudent || user?.profile) && (
         <section className="card">
           <div className="table-toolbar">
-            <h2>Student Attendance Report</h2>
-            <select
-              className="filter-select"
-              value={selectedStudentId}
-              onChange={(e) => setSelectedStudentId(e.target.value)}
-              aria-label="Select student for attendance report"
-            >
-              <option value="">Select Student</option>
-              {students.map((st) => (
-                <option key={st._id} value={st._id}>
-                  {st.rollNo} - {st.name}
-                </option>
-              ))}
-            </select>
+            <h2>
+              {isStudent ? "My Attendance Report" : "Student Attendance Report"}
+            </h2>
+            {!isStudent && (
+              <select
+                className="filter-select"
+                value={selectedStudentId}
+                onChange={(e) => setSelectedStudentId(e.target.value)}
+                aria-label="Select student for attendance report"
+              >
+                <option value="">Select Student</option>
+                {students.map((st) => (
+                  <option key={st._id} value={st._id}>
+                    {st.rollNo} - {st.name}
+                  </option>
+                ))}
+              </select>
+            )}
           </div>
 
           {!studentSummary || studentSummary.summary.length === 0 ? (

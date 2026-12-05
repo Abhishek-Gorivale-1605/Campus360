@@ -165,6 +165,15 @@ const getStudentMarks = async (req, res) => {
       return res.status(400).json({ message: "Invalid student ID" });
     }
 
+    if (
+      req.user?.role === "student" &&
+      String(req.user.profile) !== String(studentId)
+    ) {
+      return res
+        .status(403)
+        .json({ message: "Forbidden: you can only view your own results" });
+    }
+
     const student = await Student.findById(studentId).select(
       "name rollNo department semester"
     );

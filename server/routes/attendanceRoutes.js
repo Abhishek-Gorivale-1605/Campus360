@@ -5,12 +5,23 @@ const {
   getStudentAttendance,
   getSubjectSummary,
 } = require("../controllers/attendanceController");
+const { protect, authorize } = require("../middleware/auth");
 
 const router = express.Router();
 
-router.post("/", markAttendance);
-router.get("/", getAttendance);
-router.get("/summary", getSubjectSummary);
-router.get("/student/:studentId", getStudentAttendance);
+router.post("/", protect, authorize("admin", "faculty"), markAttendance);
+router.get("/", protect, authorize("admin", "faculty"), getAttendance);
+router.get(
+  "/summary",
+  protect,
+  authorize("admin", "faculty"),
+  getSubjectSummary
+);
+router.get(
+  "/student/:studentId",
+  protect,
+  authorize("admin", "faculty", "student"),
+  getStudentAttendance
+);
 
 module.exports = router;

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import api from "../api/axios";
+import { useAuth } from "../context/AuthContext";
 import ExamForm from "../components/ExamForm";
 
 function getErrorMessage(err, fallback) {
@@ -20,6 +21,9 @@ function getTodayDateString() {
 }
 
 function Exams() {
+  const { user } = useAuth();
+  const isAdmin = user?.role === "admin";
+
   const [exams, setExams] = useState([]);
   const [subjects, setSubjects] = useState([]);
   const [editingExam, setEditingExam] = useState(null);
@@ -156,14 +160,16 @@ function Exams() {
       {error && <div className="alert alert-error">{error}</div>}
       {success && <div className="alert alert-success">{success}</div>}
 
-      <ExamForm
-        key={editingExam ? editingExam._id : "add"}
-        subjects={subjects}
-        initialData={editingExam}
-        onSubmit={handleFormSubmit}
-        onCancel={() => setEditingExam(null)}
-        isSubmitting={isSubmitting}
-      />
+      {isAdmin && (
+        <ExamForm
+          key={editingExam ? editingExam._id : "add"}
+          subjects={subjects}
+          initialData={editingExam}
+          onSubmit={handleFormSubmit}
+          onCancel={() => setEditingExam(null)}
+          isSubmitting={isSubmitting}
+        />
+      )}
 
       <section className="card">
         <div className="table-toolbar">
@@ -224,7 +230,7 @@ function Exams() {
                   <th>Start Time</th>
                   <th>Duration</th>
                   <th>Marks (Pass/Max)</th>
-                  <th>Actions</th>
+                  {isAdmin && <th>Actions</th>}
                 </tr>
               </thead>
               <tbody>
@@ -249,24 +255,26 @@ function Exams() {
                       <td>
                         {exam.passMarks} / {exam.maxMarks}
                       </td>
-                      <td className="actions-cell">
-                        <button
-                          type="button"
-                          className="btn btn-small btn-secondary"
-                          onClick={() => setEditingExam(exam)}
-                          disabled={isDeleting}
-                        >
-                          Edit
-                        </button>
-                        <button
-                          type="button"
-                          className="btn btn-small btn-danger"
-                          onClick={() => handleDelete(exam)}
-                          disabled={isDeleting}
-                        >
-                          {isDeleting ? "Deleting..." : "Delete"}
-                        </button>
-                      </td>
+                      {isAdmin && (
+                        <td className="actions-cell">
+                          <button
+                            type="button"
+                            className="btn btn-small btn-secondary"
+                            onClick={() => setEditingExam(exam)}
+                            disabled={isDeleting}
+                          >
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-small btn-danger"
+                            onClick={() => handleDelete(exam)}
+                            disabled={isDeleting}
+                          >
+                            {isDeleting ? "Deleting..." : "Delete"}
+                          </button>
+                        </td>
+                      )}
                     </tr>
                   );
                 })}

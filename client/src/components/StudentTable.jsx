@@ -1,4 +1,4 @@
-function StudentTable({ students, onEdit, onDelete, deletingId }) {
+function StudentTable({ students, onEdit, onDelete, deletingId, canEdit }) {
   if (students.length === 0) {
     return (
       <p className="empty-state">
@@ -18,7 +18,7 @@ function StudentTable({ students, onEdit, onDelete, deletingId }) {
             <th>Department</th>
             <th>Semester</th>
             <th>Phone</th>
-            <th>Actions</th>
+            {canEdit && <th>Actions</th>}
           </tr>
         </thead>
         <tbody>
@@ -34,24 +34,26 @@ function StudentTable({ students, onEdit, onDelete, deletingId }) {
                 <td>{student.department}</td>
                 <td>{student.semester}</td>
                 <td>{student.phone}</td>
-                <td className="actions-cell">
-                  <button
-                    type="button"
-                    className="btn btn-small btn-secondary"
-                    onClick={() => onEdit(student)}
-                    disabled={isDeleting}
-                  >
-                    Edit
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-small btn-danger"
-                    onClick={() => onDelete(student)}
-                    disabled={isDeleting}
-                  >
-                    {isDeleting ? "Deleting..." : "Delete"}
-                  </button>
-                </td>
+                {canEdit && (
+                  <td className="actions-cell">
+                    <button
+                      type="button"
+                      className="btn btn-small btn-secondary"
+                      onClick={() => onEdit(student)}
+                      disabled={isDeleting}
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-small btn-danger"
+                      onClick={() => onDelete(student)}
+                      disabled={isDeleting}
+                    >
+                      {isDeleting ? "Deleting..." : "Delete"}
+                    </button>
+                  </td>
+                )}
               </tr>
             );
           })}

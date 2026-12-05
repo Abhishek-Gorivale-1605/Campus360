@@ -1,6 +1,11 @@
 import { Link } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
 
 function Home() {
+  const { user } = useAuth();
+  const isAdmin = user?.role === "admin";
+  const canViewStudents = isAdmin || user?.role === "faculty";
+
   return (
     <section className="card home-card">
       <h1>Campus360</h1>
@@ -8,25 +13,32 @@ function Home() {
         College Academic and Examination Management System
       </p>
       <p>
-        Manage student records, roll numbers, departments, semesters, and
-        contact details from a single dashboard.
+        Welcome, <strong>{user?.name}</strong> ({user?.role}). Use the quick
+        links below to open your academic and examination modules.
       </p>
       <div className="home-actions">
-        <Link to="/students" className="btn btn-primary">
-          Go to Students
-        </Link>
+        {canViewStudents && (
+          <Link to="/students" className="btn btn-primary">
+            Students
+          </Link>
+        )}
         <Link to="/subjects" className="btn btn-secondary">
-          Go to Subjects
+          Subjects
         </Link>
         <Link to="/attendance" className="btn btn-secondary">
-          Go to Attendance
+          Attendance
         </Link>
         <Link to="/exams" className="btn btn-secondary">
-          Go to Exams
+          Exams
         </Link>
         <Link to="/marks" className="btn btn-secondary">
-          Go to Marks
+          Marks
         </Link>
+        {isAdmin && (
+          <Link to="/users" className="btn btn-secondary">
+            Users
+          </Link>
+        )}
       </div>
     </section>
   );

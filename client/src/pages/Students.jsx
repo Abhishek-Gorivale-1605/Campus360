@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import api from "../api/axios";
+import { useAuth } from "../context/AuthContext";
 import StudentForm from "../components/StudentForm";
 import StudentTable from "../components/StudentTable";
 
@@ -13,6 +14,9 @@ function getErrorMessage(err, fallback) {
 }
 
 function Students() {
+  const { user } = useAuth();
+  const isAdmin = user?.role === "admin";
+
   const [students, setStudents] = useState([]);
   const [search, setSearch] = useState("");
   const [departmentFilter, setDepartmentFilter] = useState("");
@@ -157,13 +161,15 @@ function Students() {
       {error && <div className="alert alert-error">{error}</div>}
       {success && <div className="alert alert-success">{success}</div>}
 
-      <StudentForm
-        key={editingStudent ? editingStudent._id || editingStudent.id : "add"}
-        initialData={editingStudent}
-        onSubmit={handleFormSubmit}
-        onCancel={() => setEditingStudent(null)}
-        isSubmitting={isSubmitting}
-      />
+      {isAdmin && (
+        <StudentForm
+          key={editingStudent ? editingStudent._id || editingStudent.id : "add"}
+          initialData={editingStudent}
+          onSubmit={handleFormSubmit}
+          onCancel={() => setEditingStudent(null)}
+          isSubmitting={isSubmitting}
+        />
+      )}
 
       <section className="card">
         <div className="table-toolbar">
@@ -213,6 +219,7 @@ function Students() {
           onEdit={(student) => setEditingStudent(student)}
           onDelete={handleDelete}
           deletingId={deletingId}
+          canEdit={isAdmin}
         />
       </section>
     </div>

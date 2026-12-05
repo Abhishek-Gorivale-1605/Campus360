@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import api from "../api/axios";
+import { useAuth } from "../context/AuthContext";
 
 function getErrorMessage(err, fallback) {
   return (
@@ -11,6 +12,9 @@ function getErrorMessage(err, fallback) {
 }
 
 function Marks() {
+  const { user } = useAuth();
+  const isStudent = user?.role === "student";
+
   const [activeTab, setActiveTab] = useState("entry");
 
   const [exams, setExams] = useState([]);
@@ -24,7 +28,9 @@ function Marks() {
   const [savingStudentId, setSavingStudentId] = useState("");
 
   // Student results view state
-  const [selectedStudentId, setSelectedStudentId] = useState("");
+  const [selectedStudentId, setSelectedStudentId] = useState(() =>
+    user?.role === "student" ? user.profile || "" : ""
+  );
   const [studentReport, setStudentReport] = useState(null);
 
   // Loading & feedback state
@@ -35,6 +41,8 @@ function Marks() {
   const [success, setSuccess] = useState("");
 
   useEffect(() => {
+    if (isStudent) return;
+
     async function loadMeta() {
       setIsLoadingMeta(true);
       setError("");
@@ -64,7 +72,7 @@ function Marks() {
     }
 
     loadMeta();
-  }, []);
+  }, [isStudent]);
 
   const selectedExam = exams.find((e) => e._id === selectedExamId) || null;
 
@@ -204,32 +212,37 @@ function Marks() {
     }
   }
 
+  const effectiveTab = isStudent ? "results" : activeTab;
+
   return (
     <div className="students-page">
       <div className="page-header">
         <h1>Marks &amp; Results</h1>
         <p>
-          Enter examination marks, compute grades automatically, and view
-          student result cards.
+          {isStudent
+            ? "View your examination marks, percentages, grades, and overall result."
+            : "Enter examination marks, compute grades automatically, and view student result cards."}
         </p>
       </div>
 
-      <div className="tab-bar" role="tablist" aria-label="Marks views">
-        <button
-          type="button"
-          className={activeTab === "entry" ? "tab-btn active" : "tab-btn"}
-          onClick={() => setActiveTab("entry")}
-        >
-          Marks Entry Sheet
-        </button>
-        <button
-          type="button"
-          className={activeTab === "results" ? "tab-btn active" : "tab-btn"}
-          onClick={() => setActiveTab("results")}
-        >
-          Student Results
-        </button>
-      </div>
+      {!isStudent && (
+        <div className="tab-bar" role="tablist" aria-label="Marks views">
+          <button
+            type="button"
+            className={activeTab === "entry" ? "tab-btn active" : "tab-btn"}
+            onClick={() => setActiveTab("entry")}
+          >
+            Marks Entry Sheet
+          </button>
+          <button
+            type="button"
+            className={activeTab === "results" ? "tab-btn active" : "tab-btn"}
+            onClick={() => setActiveTab("results")}
+          >
+            Student Results
+          </button>
+        </div>
+      )}
 
       {(isLoadingMeta || isLoadingMarks || savingStudentId || isLoadingStudent) && (
         <div className="alert alert-info">
@@ -239,7 +252,16 @@ function Marks() {
       {error && <div className="alert alert-error">{error}</div>}
       {success && <div className="alert alert-success">{success}</div>}
 
-      {activeTab === "entry" && (
+      {isStudent && !user?.profile && (
+        <section className="card">
+          <p className="empty-state">
+            Your login account is not linked to a student profile yet. Ask an
+            Admin to link your account on the Users page.
+          </p>
+        </section>
+      )}
+
+      {effectiveTab === "entry" && (
         <section className="card">
           <div className="table-toolbar">
             <h2>Enter / Edit Marks</h2>
@@ -366,23 +388,25 @@ function Marks() {
         </section>
       )}
 
-      {activeTab === "results" && (
+      {effectiveTab === "results" && (!isStudent || user?.profile) && (
         <section className="card">
           <div className="table-toolbar">
-            <h2>Student Results</h2>
-            <select
-              className="filter-select"
-              value={selectedStudentId}
-              onChange={(e) => setSelectedStudentId(e.target.value)}
-              aria-label="Select student for results"
-            >
-              <option value="">Select Student</option>
-              {students.map((st) => (
-                <option key={st._id} value={st._id}>
-                  {st.rollNo} - {st.name}
-                </option>
-              ))}
-            </select>
+            <h2>{isStudent ? "My Results" : "Student Results"}</h2>
+            {!isStudent && (
+              <select
+                className="filter-select"
+                value={selectedStudentId}
+                onChange={(e) => setSelectedStudentId(e.target.value)}
+                aria-label="Select student for results"
+              >
+                <option value="">Select Student</option>
+                {students.map((st) => (
+                  <option key={st._id} value={st._id}>
+                    {st.rollNo} - {st.name}
+                  </option>
+                ))}
+              </select>
+            )}
           </div>
 
           {!studentReport || studentReport.results.length === 0 ? (

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import api from "../api/axios";
+import { useAuth } from "../context/AuthContext";
 import SubjectForm from "../components/SubjectForm";
 import SubjectTable from "../components/SubjectTable";
 
@@ -13,6 +14,9 @@ function getErrorMessage(err, fallback) {
 }
 
 function Subjects() {
+  const { user } = useAuth();
+  const isAdmin = user?.role === "admin";
+
   const [subjects, setSubjects] = useState([]);
   const [search, setSearch] = useState("");
   const [departmentFilter, setDepartmentFilter] = useState("");
@@ -153,13 +157,15 @@ function Subjects() {
       {error && <div className="alert alert-error">{error}</div>}
       {success && <div className="alert alert-success">{success}</div>}
 
-      <SubjectForm
-        key={editingSubject ? editingSubject._id || editingSubject.id : "add"}
-        initialData={editingSubject}
-        onSubmit={handleFormSubmit}
-        onCancel={() => setEditingSubject(null)}
-        isSubmitting={isSubmitting}
-      />
+      {isAdmin && (
+        <SubjectForm
+          key={editingSubject ? editingSubject._id || editingSubject.id : "add"}
+          initialData={editingSubject}
+          onSubmit={handleFormSubmit}
+          onCancel={() => setEditingSubject(null)}
+          isSubmitting={isSubmitting}
+        />
+      )}
 
       <section className="card">
         <div className="table-toolbar">
@@ -209,6 +215,7 @@ function Subjects() {
           onEdit={(subject) => setEditingSubject(subject)}
           onDelete={handleDelete}
           deletingId={deletingId}
+          canEdit={isAdmin}
         />
       </section>
     </div>
