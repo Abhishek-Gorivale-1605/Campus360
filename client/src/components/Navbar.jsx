@@ -83,6 +83,14 @@ function Navbar() {
               >
                 Departments
               </NavLink>
+              <NavLink
+                to="/notices"
+                className={({ isActive }) =>
+                  isActive ? "nav-link active" : "nav-link"
+                }
+              >
+                Notices
+              </NavLink>
               {isAdmin && (
                 <>
                   <NavLink

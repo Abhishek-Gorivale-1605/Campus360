@@ -37,6 +37,9 @@ function Home() {
         <Link to="/departments" className="btn btn-secondary">
           Departments
         </Link>
+        <Link to="/notices" className="btn btn-secondary">
+          Notices
+        </Link>
         {isAdmin && (
           <>
             <Link to="/faculty" className="btn btn-secondary">
