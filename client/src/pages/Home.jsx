@@ -15,6 +15,9 @@ function Home() {
         <Link to="/students" className="btn btn-primary">
           Go to Students
         </Link>
+        <Link to="/subjects" className="btn btn-secondary">
+          Go to Subjects
+        </Link>
       </div>
     </section>
   );

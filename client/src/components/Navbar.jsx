@@ -26,6 +26,14 @@ function Navbar() {
           >
             Students
           </NavLink>
+          <NavLink
+            to="/subjects"
+            className={({ isActive }) =>
+              isActive ? "nav-link active" : "nav-link"
+            }
+          >
+            Subjects
+          </NavLink>
         </nav>
       </div>
     </header>
