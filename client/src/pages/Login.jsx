@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Navigate, useNavigate } from "react-router-dom";
+import { Link, Navigate, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 
 function Login() {
@@ -190,6 +190,10 @@ function Login() {
             </button>
           </div>
         </form>
+
+        <p className="auth-switch-copy">
+          New student? <Link to="/register">Create a student account</Link>
+        </p>
       </div>
     </section>
   );

@@ -1,5 +1,6 @@
 const express = require("express");
 const {
+  registerStudent,
   login,
   getMe,
   getAllUsers,
@@ -10,6 +11,7 @@ const { protect, authorize } = require("../middleware/auth");
 
 const router = express.Router();
 
+router.post("/register", registerStudent);
 router.post("/login", login);
 router.get("/me", protect, getMe);
 router.get("/users", protect, authorize("admin"), getAllUsers);

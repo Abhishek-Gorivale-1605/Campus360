@@ -79,6 +79,18 @@ export function AuthProvider({ children }) {
     return nextUser;
   }
 
+  async function registerStudent(payload) {
+    const res = await api.post("/auth/register", payload);
+    const nextToken = res.data.token;
+    const nextUser = res.data.user;
+
+    localStorage.setItem(TOKEN_KEY, nextToken);
+    localStorage.setItem(USER_KEY, JSON.stringify(nextUser));
+    setToken(nextToken);
+    setUser(nextUser);
+    return nextUser;
+  }
+
   function logout() {
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(USER_KEY);
@@ -92,6 +104,7 @@ export function AuthProvider({ children }) {
     isAuthenticated: Boolean(user && token),
     isAuthLoading,
     login,
+    registerStudent,
     logout,
   };
 

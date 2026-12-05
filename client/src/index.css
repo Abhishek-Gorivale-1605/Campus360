@@ -128,7 +128,7 @@ textarea:focus-visible {
 
 .auth-container {
   width: 100%;
-  max-width: 840px;
+  max-width: 900px;
 }
 
 .sidebar {
@@ -532,6 +532,10 @@ textarea:focus-visible {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.9rem 1rem;
+}
+
+.register-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .form-group {
@@ -1554,6 +1558,22 @@ textarea:focus-visible {
   color: var(--ink-muted);
 }
 
+.auth-switch-copy {
+  margin: 1.1rem 0 0;
+  font-size: 0.85rem;
+  color: var(--ink-muted);
+  text-align: center;
+}
+
+.auth-switch-copy a {
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.auth-switch-copy a:hover {
+  text-decoration: underline;
+}
+
 .home-actions {
   display: flex;
   gap: 0.55rem;
@@ -1667,6 +1687,7 @@ textarea:focus-visible {
 
 @media (max-width: 560px) {
   .form-grid,
+  .register-grid,
   .summary-grid,
   .transcript-strip {
     grid-template-columns: 1fr;

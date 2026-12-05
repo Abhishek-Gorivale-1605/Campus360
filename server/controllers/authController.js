@@ -18,6 +18,112 @@ function sanitizeUser(user) {
   };
 }
 
+// POST /api/auth/register (public - student self-registration only)
+const registerStudent = async (req, res) => {
+  let createdStudent = null;
+  try {
+    const { name, rollNo, email, department, semester, phone, password } =
+      req.body || {};
+
+    if (
+      !name ||
+      !rollNo ||
+      !email ||
+      !department ||
+      semester === undefined ||
+      semester === null ||
+      String(semester).trim() === "" ||
+      !phone ||
+      !password
+    ) {
+      return res.status(400).json({
+        message:
+          "Name, roll number, email, department, semester, phone, and password are required",
+      });
+    }
+
+    if (String(password).length < 6) {
+      return res
+        .status(400)
+        .json({ message: "Password must be at least 6 characters" });
+    }
+
+    const cleanEmail = String(email).trim().toLowerCase();
+    const cleanRollNo = String(rollNo).trim();
+
+    const existingUser = await User.findOne({ email: cleanEmail });
+    if (existingUser) {
+      return res
+        .status(400)
+        .json({ message: "An account with this email already exists" });
+    }
+
+    // Reuse an unlinked Student record if both rollNo and email match; otherwise create one
+    let studentDoc = await Student.findOne({
+      rollNo: cleanRollNo,
+      email: cleanEmail,
+    });
+
+    if (studentDoc) {
+      const linkedUser = await User.findOne({ profile: studentDoc._id });
+      if (linkedUser) {
+        return res.status(400).json({
+          message: "This student profile already has a registered account",
+        });
+      }
+    } else {
+      createdStudent = await Student.create({
+        name: String(name).trim(),
+        rollNo: cleanRollNo,
+        email: cleanEmail,
+        department: String(department).trim(),
+        semester: Number(semester),
+        phone: String(phone).trim(),
+      });
+      studentDoc = createdStudent;
+    }
+
+    const passwordHash = await bcrypt.hash(String(password), 10);
+
+    // Role is strictly fixed to "student" on public registration
+    const user = await User.create({
+      name: String(name).trim(),
+      email: cleanEmail,
+      passwordHash,
+      role: "student",
+      profile: studentDoc._id,
+      profileModel: "Student",
+    });
+
+    const token = jwt.sign(
+      { id: user._id, role: user.role },
+      JWT_SECRET,
+      { expiresIn: "1d" }
+    );
+
+    return res.status(201).json({
+      token,
+      user: sanitizeUser(user),
+    });
+  } catch (err) {
+    if (createdStudent) {
+      await Student.findByIdAndDelete(createdStudent._id).catch(() => {});
+    }
+    if (err.name === "ValidationError") {
+      const messages = Object.values(err.errors).map((e) => e.message);
+      return res.status(400).json({ message: messages.join(", ") });
+    }
+    if (err.code === 11000) {
+      const field =
+        Object.keys(err.keyPattern || err.keyValue || {})[0] || "field";
+      return res
+        .status(400)
+        .json({ message: `A student with this ${field} already exists` });
+    }
+    return res.status(500).json({ message: "Server error" });
+  }
+};
+
 // POST /api/auth/login (public)
 const login = async (req, res) => {
   try {
@@ -171,6 +277,7 @@ const deleteUser = async (req, res) => {
 };
 
 module.exports = {
+  registerStudent,
   login,
   getMe,
   getAllUsers,
