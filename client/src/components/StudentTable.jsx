@@ -3,8 +3,6 @@ const AVATAR_TONES = [
   "tone-teal",
   "tone-amber",
   "tone-sky",
-  "tone-violet",
-  "tone-rose",
 ];
 
 function getAvatarTone(name) {

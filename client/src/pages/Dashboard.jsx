@@ -57,7 +57,7 @@ function AttendanceRingGauge({ percentage, threshold = 75 }) {
           cy="36"
           r={radius}
           fill="none"
-          stroke={isLow ? "#991b1b" : "#166534"}
+          stroke={isLow ? "#b91c1c" : "#0f766e"}
           strokeWidth="6"
           strokeLinecap="round"
           strokeDasharray={circumference}
@@ -88,12 +88,10 @@ function AttendanceRingGauge({ percentage, threshold = 75 }) {
 }
 
 const CHART_COLORS = [
-  "#4f46e5",
+  "#2541b2",
   "#0d9488",
   "#d97706",
-  "#0284c7",
-  "#7c3aed",
-  "#e11d48",
+  "#1e4e8c",
 ];
 
 function SvgColumnChart({ title, items }) {

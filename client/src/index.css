@@ -2,46 +2,46 @@
    Campus360 Design Tokens — University Registrar & Examination Office
    ========================================================================== */
 :root {
-  /* Vibrant Collegiate Campus Palette */
-  --bg-paper: #f4f6fb;
+  /* Harmonized Campus Palette: Midnight Navy + Royal Sapphire + Ocean Teal + Warm Marigold */
+  --bg-paper: #f6f8fc;
   --bg-surface: #ffffff;
   --ink-primary: #0f172a;
   --ink-muted: #475569;
-  --border-rule: #dbe2ef;
-  --accent-cobalt: #3730a3;
+  --border-rule: #e2e8f0;
+  --accent-cobalt: #2541b2;
 
-  /* Derived & Playful Multi-Color Campus Accents */
-  --accent-cobalt-dark: #1e1b4b;
-  --accent-cobalt-bright: #4f46e5;
+  /* Derived Harmonious Tones */
+  --accent-cobalt-dark: #162447;
+  --accent-cobalt-bright: #2541b2;
   --accent-tint: #eef2ff;
-  --row-hover: #f8faff;
-  --table-head: #eef2ff;
-  --shadow-sheet: 0 2px 6px rgba(30, 27, 75, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --row-hover: #f8fafd;
+  --table-head: #f1f5f9;
+  --shadow-sheet: 0 2px 6px rgba(22, 36, 71, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
 
-  /* Accent Colors */
-  --tone-indigo-ink: #3730a3;
-  --tone-indigo-bg: #e0e7ff;
+  /* Unified Accent Tones (Sapphire, Teal, Marigold, Slate-Blue) */
+  --tone-indigo-ink: #2541b2;
+  --tone-indigo-bg: #e8eeff;
   --tone-teal-ink: #0f766e;
-  --tone-teal-bg: #ccfbf1;
+  --tone-teal-bg: #e6f7f5;
   --tone-amber-ink: #b45309;
-  --tone-amber-bg: #fef3c7;
-  --tone-sky-ink: #0369a1;
-  --tone-sky-bg: #e0f2fe;
-  --tone-violet-ink: #6d28d9;
-  --tone-violet-bg: #ede9fe;
-  --tone-rose-ink: #be123c;
-  --tone-rose-bg: #ffe4e6;
+  --tone-amber-bg: #fef5e2;
+  --tone-sky-ink: #1e4e8c;
+  --tone-sky-bg: #e9f2fc;
+  --tone-violet-ink: #2541b2;
+  --tone-violet-bg: #e8eeff;
+  --tone-rose-ink: #b91c1c;
+  --tone-rose-bg: #feecec;
 
   /* Semantic Status Colors */
-  --status-pass-ink: #15803d;
-  --status-pass-bg: #dcfce7;
-  --status-pass-border: #86efac;
-  --status-danger-ink: #be123c;
-  --status-danger-bg: #ffe4e6;
-  --status-danger-border: #fda4af;
-  --status-info-ink: #1d4ed8;
-  --status-info-bg: #dbeafe;
-  --status-info-border: #93c5fd;
+  --status-pass-ink: #0f766e;
+  --status-pass-bg: #e6f7f5;
+  --status-pass-border: #99e2d8;
+  --status-danger-ink: #b91c1c;
+  --status-danger-bg: #fef2f2;
+  --status-danger-border: #fecaca;
+  --status-info-ink: #2541b2;
+  --status-info-bg: #eef2ff;
+  --status-info-border: #c7d4fb;
 
   /* Typography */
   --font-serif: "Source Serif 4", Georgia, serif;
@@ -51,7 +51,7 @@
   --sidebar-width: 244px;
   --radius-sm: 8px;
   --radius-md: 12px;
-  --focus-ring: 0 0 0 2px #ffffff, 0 0 0 4px #4f46e5;
+  --focus-ring: 0 0 0 2px #ffffff, 0 0 0 4px #2541b2;
 }
 
 *,
@@ -141,12 +141,11 @@ textarea:focus-visible {
   position: sticky;
   top: 0;
   height: 100vh;
-  border-top: 4px solid #f59e0b;
 }
 
 .sidebar-brand-bar {
   padding: 1.15rem 1.15rem 1rem;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -163,8 +162,8 @@ textarea:focus-visible {
   width: 36px;
   height: 36px;
   border-radius: var(--radius-sm);
-  background-color: #4f46e5;
-  border: 2px solid #fbbf24;
+  background-color: var(--accent-cobalt);
+  border: 1.5px solid #2dd4bf;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -255,10 +254,10 @@ textarea:focus-visible {
 }
 
 .nav-link.active {
-  background-color: #4f46e5;
+  background-color: rgba(255, 255, 255, 0.14);
   color: #ffffff;
   font-weight: 600;
-  box-shadow: inset 3px 0 0 #fbbf24;
+  box-shadow: inset 3px 0 0 #2dd4bf;
 }
 
 .nav-link.active svg {
@@ -715,41 +714,41 @@ textarea:focus-visible {
   color: var(--tone-rose-ink) !important;
 }
 
-/* Vibrant Grade & Role Badges */
+/* Harmonized Grade Badges */
 .grade-O {
-  background-color: #ccfbf1;
-  color: #0f766e;
-  border-color: #5eead4;
+  background-color: var(--tone-teal-bg);
+  color: var(--tone-teal-ink);
+  border-color: #99e2d8;
 }
 
 .grade-A {
-  background-color: #e0e7ff;
-  color: #3730a3;
-  border-color: #a5b4fc;
+  background-color: var(--tone-indigo-bg);
+  color: var(--tone-indigo-ink);
+  border-color: #c7d4fb;
 }
 
 .grade-B {
-  background-color: #e0f2fe;
-  color: #0369a1;
-  border-color: #7dd3fc;
+  background-color: var(--tone-sky-bg);
+  color: var(--tone-sky-ink);
+  border-color: #bfdbfe;
 }
 
 .grade-C {
-  background-color: #fef3c7;
-  color: #b45309;
-  border-color: #fcd34d;
+  background-color: var(--tone-amber-bg);
+  color: var(--tone-amber-ink);
+  border-color: #fde68a;
 }
 
 .grade-D {
-  background-color: #ffedd5;
-  color: #c2410c;
-  border-color: #fdba74;
+  background-color: var(--tone-amber-bg);
+  color: var(--tone-amber-ink);
+  border-color: #fcd34d;
 }
 
 .grade-F {
-  background-color: #ffe4e6;
-  color: #be123c;
-  border-color: #fda4af;
+  background-color: var(--status-danger-bg);
+  color: var(--status-danger-ink);
+  border-color: var(--status-danger-border);
 }
 
 .ledger-table tbody tr:last-child td,
@@ -1184,6 +1183,7 @@ textarea:focus-visible {
 .masthead-banner {
   background-color: var(--bg-surface);
   border: 1px solid var(--border-rule);
+  border-top: 4px solid var(--accent-cobalt);
   border-radius: var(--radius-md);
   padding: 1.35rem 1.5rem;
   margin-bottom: 1.15rem;
@@ -1191,8 +1191,8 @@ textarea:focus-visible {
   position: relative;
   overflow: hidden;
   background-image:
-    linear-gradient(to right, rgba(79, 70, 229, 0.04) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(79, 70, 229, 0.04) 1px, transparent 1px);
+    linear-gradient(to right, rgba(37, 65, 178, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(37, 65, 178, 0.035) 1px, transparent 1px);
   background-size: 24px 24px;
   display: flex;
   align-items: center;
@@ -1206,25 +1206,22 @@ textarea:focus-visible {
   top: 0;
   left: 0;
   right: 0;
-  height: 5px;
+  height: 4px;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: 2fr 1fr;
 }
 
 .ribbon-indigo {
-  background-color: #4f46e5;
+  background-color: var(--accent-cobalt);
 }
 
 .ribbon-teal {
   background-color: #0d9488;
 }
 
-.ribbon-amber {
-  background-color: #f59e0b;
-}
-
+.ribbon-amber,
 .ribbon-sky {
-  background-color: #0284c7;
+  display: none;
 }
 
 .masthead-term-pill {
@@ -1233,9 +1230,9 @@ textarea:focus-visible {
   gap: 0.4rem;
   font-size: 0.78rem;
   font-weight: 600;
-  color: var(--tone-indigo-ink);
-  background-color: var(--tone-indigo-bg);
-  border: 1px solid #c7d2fe;
+  color: var(--tone-teal-ink);
+  background-color: var(--tone-teal-bg);
+  border: 1px solid #99e2d8;
   border-radius: 999px;
   padding: 0.22rem 0.75rem;
   margin-bottom: 0.45rem;
@@ -1283,7 +1280,7 @@ textarea:focus-visible {
   padding: 0.95rem 1.05rem;
   background-color: var(--bg-surface);
   border: 1px solid var(--border-rule);
-  border-left: 4px solid var(--accent-cobalt-bright);
+  border-left: 4px solid var(--accent-cobalt);
   border-radius: var(--radius-sm);
   text-decoration: none;
   color: var(--ink-primary);
@@ -1292,7 +1289,7 @@ textarea:focus-visible {
 
 .module-card:hover {
   transform: translateY(-2px);
-  border-color: var(--accent-cobalt-bright);
+  border-color: var(--accent-cobalt);
   background-color: var(--row-hover);
 }
 
@@ -1305,19 +1302,19 @@ textarea:focus-visible {
 }
 
 .module-card.card-sky {
-  border-left-color: #0284c7;
+  border-left-color: #1e4e8c;
 }
 
 .module-card.card-violet {
-  border-left-color: #7c3aed;
+  border-left-color: #2541b2;
 }
 
 .module-card.card-rose {
-  border-left-color: #e11d48;
+  border-left-color: #0d9488;
 }
 
 .notice-date-stub.stub-all {
-  border-top-color: #4f46e5;
+  border-top-color: var(--accent-cobalt);
 }
 
 .notice-date-stub.stub-department {
@@ -1460,7 +1457,7 @@ textarea:focus-visible {
   gap: 1.5rem;
   position: relative;
   overflow: hidden;
-  border-top: 5px solid #f59e0b;
+  border-top: 4px solid #2dd4bf;
   background-image:
     linear-gradient(to right, rgba(255, 255, 255, 0.05) 1px, transparent 1px),
     linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
