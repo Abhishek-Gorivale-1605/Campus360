@@ -15,6 +15,8 @@ const User = require("./models/User");
 const Assignment = require("./models/Assignment");
 const Submission = require("./models/Submission");
 const Notification = require("./models/Notification");
+const TimetableEntry = require("./models/TimetableEntry");
+const Request = require("./models/Request");
 
 function addDaysString(days) {
   const d = new Date();
@@ -535,6 +537,123 @@ async function seedDemo() {
       message: "New notice: Welcome to Campus360 Portal",
       link: "/notices",
       read: false,
+    },
+  ]);
+
+  // 12. Timetable entries (Mon-Sat for CSE Sem 5 and IT Sem 3)
+  const timetableSeed = [
+    {
+      department: "Computer Science",
+      semester: 5,
+      day: "Mon",
+      startTime: "09:00",
+      endTime: "10:00",
+      subject: cs501._id,
+      room: "Lab 204",
+    },
+    {
+      department: "Computer Science",
+      semester: 5,
+      day: "Tue",
+      startTime: "10:00",
+      endTime: "11:00",
+      subject: cs502._id,
+      room: "Room 302",
+    },
+    {
+      department: "Computer Science",
+      semester: 5,
+      day: "Wed",
+      startTime: "09:00",
+      endTime: "10:00",
+      subject: cs501._id,
+      room: "Lab 204",
+    },
+    {
+      department: "Computer Science",
+      semester: 5,
+      day: "Thu",
+      startTime: "11:15",
+      endTime: "12:15",
+      subject: cs502._id,
+      room: "Room 302",
+    },
+    {
+      department: "Computer Science",
+      semester: 5,
+      day: "Fri",
+      startTime: "09:00",
+      endTime: "10:00",
+      subject: cs501._id,
+      room: "Room 301",
+    },
+    {
+      department: "Computer Science",
+      semester: 5,
+      day: "Sat",
+      startTime: "10:00",
+      endTime: "11:00",
+      subject: cs502._id,
+      room: "Lab 105",
+    },
+    {
+      department: "Information Technology",
+      semester: 3,
+      day: "Mon",
+      startTime: "10:00",
+      endTime: "11:00",
+      subject: it301._id,
+      room: "Room 108",
+    },
+    {
+      department: "Information Technology",
+      semester: 3,
+      day: "Wed",
+      startTime: "10:00",
+      endTime: "11:00",
+      subject: it301._id,
+      room: "Lab 102",
+    },
+  ];
+
+  await TimetableEntry.deleteMany({});
+  await TimetableEntry.insertMany(timetableSeed);
+
+  // 13. Student Requests (leave, reevaluation, bonafide)
+  await Request.deleteMany({
+    student: { $in: [aarav._id, priya._id, rohan._id, sneha._id] },
+  });
+  await Request.insertMany([
+    {
+      student: aarav._id,
+      type: "leave",
+      fromDate: addDaysString(3),
+      toDate: addDaysString(4),
+      reason: "Attending inter-college hackathon with department approval.",
+      status: "pending",
+    },
+    {
+      student: aarav._id,
+      type: "bonafide",
+      reason: "Required for scholarship renewal application.",
+      status: "approved",
+      remarks: "Bonafide certificate issued by Academic Office.",
+      decidedBy: adminUser._id,
+      decidedAt: new Date(),
+    },
+    {
+      student: priya._id,
+      type: "reevaluation",
+      subject: cs501._id,
+      reason: "Requesting review of Question 3 marking in Unit Test 1.",
+      status: "pending",
+    },
+    {
+      student: sneha._id,
+      type: "reevaluation",
+      subject: it301._id,
+      reason: "Requesting re-evaluation of internal assessment sheet.",
+      status: "pending",
     },
   ]);
 

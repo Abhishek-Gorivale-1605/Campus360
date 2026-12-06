@@ -26,3 +26,18 @@ Campus360 provides role-based academic management across **Admin**, **Faculty**,
 - **Data Model (`Notification`):** `user` (ref `User`), `type`, `message`, `link`, `read` (`Boolean`), `createdAt`.
 - **Automatic Triggers:** Notifications are created when a notice is posted to a user's audience, marks are saved for a student, an assignment is posted for a student's class, an assignment submission is reviewed, or a student's attendance for a subject drops below 75%.
 - **API & UI:** `GET /api/notifications` (current user only, newest first), `PUT /api/notifications/:id/read` (owner check), `PUT /api/notifications/read-all`. Topbar bell polls every 60 seconds with cleanup, shows unread count, opens a dropdown list, and marks items read on click before navigating.
+
+---
+
+## Timetable & Student Requests
+
+### A. Timetable
+- **Goal:** Provide clash-free weekly class schedules and quick daily visibility.
+- **Model (`TimetableEntry`):** `department`, `semester` (`1–8`), `day` (`Mon–Sat`), `startTime` & `endTime` (`HH:MM`), `subject` (ref `Subject`), `room`. Server rejects `endTime <= startTime` and overlapping intervals on the same `department`, `semester`, and `day`.
+- **Role Rules & UI:** Admins perform full CRUD; faculty and students read schedules (`GET /api/timetable`). Students see a weekly grid for their department/semester, faculty see slots for their assigned subjects, and both see a **Today's classes** card on the dashboard.
+
+### B. Student Requests (Leave, Re-evaluation, Bonafide)
+- **Goal:** Track student administrative and academic requests with transparent status and remarks.
+- **Model (`Request`):** `student` (ref `Student`), `type` (`leave | reevaluation | bonafide`), `subject` (ref `Subject`, required only for `reevaluation`), `fromDate` & `toDate` (required only for `leave`), `reason`, `status` (`pending | approved | rejected`), `remarks`, `decidedBy`, `decidedAt`.
+- **Role & Ownership Rules:** Students create, edit, and cancel only their own `pending` requests (edits blocked after a decision). Admins decide all requests; faculty can decide only `reevaluation` requests for subjects assigned to them. Rejecting requires non-empty `remarks`, and decisions notify the student.
+

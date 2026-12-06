@@ -47,6 +47,19 @@ function NavIcon({ name }) {
           <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
         </svg>
       );
+    case "timetable":
+      return (
+        <svg {...props}>
+          <circle cx="12" cy="12" r="9" />
+          <polyline points="12 7 12 12 15 14" />
+        </svg>
+      );
+    case "requests":
+      return (
+        <svg {...props}>
+          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+        </svg>
+      );
     case "attendance":
       return (
         <svg {...props}>
@@ -244,6 +257,17 @@ function Navbar() {
           </NavLink>
 
           <NavLink
+            to="/timetable"
+            onClick={closeMenu}
+            className={({ isActive }) =>
+              isActive ? "nav-link active" : "nav-link"
+            }
+          >
+            <NavIcon name="timetable" />
+            Timetable
+          </NavLink>
+
+          <NavLink
             to="/attendance"
             onClick={closeMenu}
             className={({ isActive }) =>
@@ -310,6 +334,17 @@ function Navbar() {
           >
             <NavIcon name="notices" />
             Notices
+          </NavLink>
+
+          <NavLink
+            to="/requests"
+            onClick={closeMenu}
+            className={({ isActive }) =>
+              isActive ? "nav-link active" : "nav-link"
+            }
+          >
+            <NavIcon name="requests" />
+            {user?.role === "student" ? "My Requests" : "Requests Inbox"}
           </NavLink>
 
           <NavLink

@@ -17,7 +17,7 @@ Campus360/
 │   │   ├── api/axios.js
 │   │   ├── components/ (Navbar, NotificationBell, EmptyState, ProtectedRoute, StudentForm, StudentTable, SubjectForm, SubjectTable, ExamForm)
 │   │   ├── context/AuthContext.jsx
-│   │   ├── pages/ (Dashboard, Login, Register, Students, Subjects, Assignments, Attendance, Exams, Marks, Departments, Faculty, Notices, Users, Tools, Profile, NotFound)
+│   │   ├── pages/ (Dashboard, Login, Register, Students, Subjects, Assignments, Timetable, Requests, Attendance, Exams, Marks, Departments, Faculty, Notices, Users, Tools, Profile, NotFound)
 │   │   ├── App.jsx
 │   │   ├── index.css
 │   │   ├── theme.css
@@ -117,7 +117,9 @@ Open http://localhost:5173/ in your browser.
 | **Departments** | `/api/departments` | Full CRUD | Read | Read |
 | **Faculty** | `/api/faculty` | Full CRUD | — | — |
 | **Subjects** | `/api/subjects` | Full CRUD | Read | Read |
+| **Timetable** | `/api/timetable` | Full CRUD (overlap-checked) | Read weekly grid & today's classes | Read own dept/semester grid & today's classes |
 | **Assignments & Submissions** | `/api/assignments`, `/api/assignments/:id/submit`, `/api/assignments/:id/submissions`, `/api/assignments/submissions/:submissionId/review` | View all assignments & submissions | Create, edit, delete & review for own subjects | View own class assignments, submit/resubmit, view remarks |
+| **Requests** | `/api/requests`, `/api/requests/:id/decide` | View & decide all requests | View & decide assigned re-evaluation requests | Create, edit/cancel while pending, view own |
 | **Attendance** | `/api/attendance` | Mark, edit, view summaries | Mark, edit & view for own subjects | View own attendance (`< 75%` flagged) |
 | **Exams** | `/api/exams` | Full CRUD | Read | Read |
 | **Marks & Grades** | `/api/marks` | Enter/edit marks, view results | Enter/edit & view for own subjects | View own results, SGPA & printable report card |

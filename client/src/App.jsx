@@ -10,6 +10,8 @@ import Dashboard from "./pages/Dashboard";
 import Students from "./pages/Students";
 import Subjects from "./pages/Subjects";
 import Assignments from "./pages/Assignments";
+import Timetable from "./pages/Timetable";
+import Requests from "./pages/Requests";
 import Attendance from "./pages/Attendance";
 import Exams from "./pages/Exams";
 import Marks from "./pages/Marks";
@@ -32,6 +34,8 @@ const PAGE_LABELS = {
   "/students": "Students",
   "/subjects": "Subjects",
   "/assignments": "Assignments",
+  "/timetable": "Timetable",
+  "/requests": "Requests",
   "/attendance": "Attendance",
   "/exams": "Examinations",
   "/marks": "Marks & Results",
@@ -115,6 +119,22 @@ function AppShell() {
                 element={
                   <ProtectedRoute>
                     <Assignments />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/timetable"
+                element={
+                  <ProtectedRoute>
+                    <Timetable />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/requests"
+                element={
+                  <ProtectedRoute>
+                    <Requests />
                   </ProtectedRoute>
                 }
               />

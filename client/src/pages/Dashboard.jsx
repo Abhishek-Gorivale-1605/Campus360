@@ -12,6 +12,12 @@ function getTodayDateString() {
   return `${year}-${month}-${day}`;
 }
 
+function getTodayShortDay() {
+  return ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][
+    new Date().getDay()
+  ];
+}
+
 function groupCounts(items, getKey) {
   const counts = new Map();
   for (const item of items) {
@@ -384,16 +390,18 @@ function Dashboard() {
             });
           }
         } else if (user.role === "faculty") {
-          const [subjectsRes, examsRes, noticesRes] = await Promise.all([
+          const [subjectsRes, examsRes, noticesRes, ttRes] = await Promise.all([
             api.get("/subjects"),
             api.get("/exams"),
             api.get("/notices"),
+            api.get("/timetable"),
           ]);
           if (!cancelled) {
             setData({
               subjects: subjectsRes.data || [],
               exams: examsRes.data || [],
               notices: noticesRes.data || [],
+              timetable: ttRes.data || [],
             });
           }
         } else {
@@ -402,6 +410,7 @@ function Dashboard() {
             api.get("/notices"),
             api.get("/subjects"),
             api.get("/assignments"),
+            api.get("/timetable"),
           ];
           if (user.profile) {
             requests.push(
@@ -415,6 +424,7 @@ function Dashboard() {
             noticesRes,
             subjectsRes,
             assignRes,
+            ttRes,
             studentRes,
             attRes,
             marksRes,
@@ -425,6 +435,7 @@ function Dashboard() {
               notices: noticesRes.data || [],
               subjects: subjectsRes.data || [],
               assignments: assignRes.data || [],
+              timetable: ttRes.data || [],
               student: studentRes?.data || null,
               attendance: attRes?.data || null,
               marks: marksRes?.data || null,
@@ -665,68 +676,143 @@ function Dashboard() {
             const displaySubjects =
               assignedSubjects.length > 0 ? assignedSubjects : data.subjects;
 
+            const todayDay = getTodayShortDay();
+            const todaysFacultyClasses = (data.timetable || [])
+              .filter(
+                (slot) =>
+                  slot.day === todayDay &&
+                  ((user.profile &&
+                    (slot.subject?.faculty?._id || slot.subject?.faculty) ===
+                      user.profile) ||
+                    (slot.subject?.facultyName || "").toLowerCase() ===
+                      (user.name || "").toLowerCase())
+              )
+              .sort((a, b) => a.startTime.localeCompare(b.startTime));
+
             return (
-              <section className="sheet sheet-official">
-                <div className="sheet-header">
-                  <h2>
-                    {assignedSubjects.length > 0
-                      ? `Assigned courses (${assignedSubjects.length})`
-                      : `Course directory (${data.subjects.length})`}
-                  </h2>
-                  <div className="actions-cell">
-                    <Link to="/attendance" className="btn btn-small btn-primary">
-                      Mark attendance
-                    </Link>
-                    <Link to="/marks" className="btn btn-small btn-secondary">
-                      Enter marks
+              <>
+                <section className="sheet sheet-official">
+                  <div className="sheet-header">
+                    <h2>Today&apos;s classes ({todayDay})</h2>
+                    <Link
+                      to="/timetable"
+                      className="btn btn-small btn-secondary"
+                    >
+                      Weekly timetable
                     </Link>
                   </div>
-                </div>
+                  {todaysFacultyClasses.length === 0 ? (
+                    <EmptyState
+                      title={`No classes scheduled for ${todayDay}`}
+                      description="Your classes for today appear here once timetable slots for your subjects are added by an administrator."
+                      actionLabel="View weekly timetable"
+                      actionTo="/timetable"
+                    />
+                  ) : (
+                    <div className="table-wrapper">
+                      <table className="ledger-table">
+                        <thead>
+                          <tr>
+                            <th className="col-mono">Time</th>
+                            <th>Subject</th>
+                            <th>Department / Sem</th>
+                            <th>Room</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {todaysFacultyClasses.map((slot) => (
+                            <tr key={slot._id}>
+                              <td className="col-mono">
+                                {slot.startTime}–{slot.endTime}
+                              </td>
+                              <td>
+                                <span className="badge badge-neutral">
+                                  {slot.subject?.code}
+                                </span>{" "}
+                                {slot.subject?.name}
+                              </td>
+                              <td>
+                                {slot.department} · Sem {slot.semester}
+                              </td>
+                              <td>{slot.room}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </section>
 
-                {displaySubjects.length === 0 ? (
-                  <EmptyState
-                    title="No courses assigned yet"
-                    description="Subjects are created and assigned to faculty by an administrator. Browse the catalog or ask the academic office to assign your courses."
-                    actionLabel="Browse subjects"
-                    actionTo="/subjects"
-                  />
-                ) : (
-                  <div className="module-grid">
-                    {displaySubjects.map((s) => (
-                      <div
-                        key={s._id}
-                        className="module-card"
-                        style={{ flexDirection: "column" }}
+                <section className="sheet sheet-official">
+                  <div className="sheet-header">
+                    <h2>
+                      {assignedSubjects.length > 0
+                        ? `Assigned courses (${assignedSubjects.length})`
+                        : `Course directory (${data.subjects.length})`}
+                    </h2>
+                    <div className="actions-cell">
+                      <Link
+                        to="/attendance"
+                        className="btn btn-small btn-primary"
                       >
+                        Mark attendance
+                      </Link>
+                      <Link
+                        to="/marks"
+                        className="btn btn-small btn-secondary"
+                      >
+                        Enter marks
+                      </Link>
+                    </div>
+                  </div>
+
+                  {displaySubjects.length === 0 ? (
+                    <EmptyState
+                      title="No courses assigned yet"
+                      description="Subjects are created and assigned to faculty by an administrator. Browse the catalog or ask the academic office to assign your courses."
+                      actionLabel="Browse subjects"
+                      actionTo="/subjects"
+                    />
+                  ) : (
+                    <div className="module-grid">
+                      {displaySubjects.map((s) => (
                         <div
-                          style={{
-                            width: "100%",
-                            display: "flex",
-                            justifyContent: "space-between",
-                            alignItems: "center",
-                          }}
+                          key={s._id}
+                          className="module-card"
+                          style={{ flexDirection: "column" }}
                         >
-                          <span className="badge badge-neutral">{s.code}</span>
-                          <span
+                          <div
                             style={{
-                              fontSize: "0.78rem",
-                              color: "var(--ink-muted)",
+                              width: "100%",
+                              display: "flex",
+                              justifyContent: "space-between",
+                              alignItems: "center",
                             }}
                           >
-                            {s.credits} credits
-                          </span>
+                            <span className="badge badge-neutral">
+                              {s.code}
+                            </span>
+                            <span
+                              style={{
+                                fontSize: "0.78rem",
+                                color: "var(--ink-muted)",
+                              }}
+                            >
+                              {s.credits} credits
+                            </span>
+                          </div>
+                          <div>
+                            <span className="module-card-title">{s.name}</span>
+                            <span className="module-card-desc">
+                              {s.department} · Semester {s.semester}
+                            </span>
+                          </div>
                         </div>
-                        <div>
-                          <span className="module-card-title">{s.name}</span>
-                          <span className="module-card-desc">
-                            {s.department} · Semester {s.semester}
-                          </span>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </section>
+                      ))}
+                    </div>
+                  )}
+                </section>
+              </>
             );
           })()}
         </>
@@ -1187,6 +1273,18 @@ function Dashboard() {
                     </section>
 
                     {(() => {
+                      const todayDay = getTodayShortDay();
+                      const todaysClasses = (data.timetable || [])
+                        .filter(
+                          (slot) =>
+                            slot.day === todayDay &&
+                            String(slot.department || "")
+                              .trim()
+                              .toLowerCase() === deptNorm &&
+                            Number(slot.semester) === semNum
+                        )
+                        .sort((a, b) => a.startTime.localeCompare(b.startTime));
+
                       const todayMs = new Date(`${today}T00:00:00`).getTime();
                       const dueSoon = (data.assignments || []).filter((a) => {
                         if (!a.dueDate || a.dueDate < today) return false;
@@ -1198,70 +1296,124 @@ function Dashboard() {
                       });
 
                       return (
-                        <section className="sheet">
-                          <div className="sheet-header">
-                            <h2>Due soon assignments ({dueSoon.length})</h2>
-                            <Link
-                              to="/assignments"
-                              className="btn btn-small btn-secondary"
-                            >
-                              All assignments
-                            </Link>
-                          </div>
-                          {dueSoon.length === 0 ? (
-                            <EmptyState
-                              title="No assignments due in the next 7 days"
-                              description="Assignments posted by your faculty for the next 7 days appear here."
-                              actionLabel="Open assignments"
-                              actionTo="/assignments"
-                            />
-                          ) : (
-                            <div className="table-wrapper">
-                              <table className="ledger-table">
-                                <thead>
-                                  <tr>
-                                    <th>Assignment</th>
-                                    <th>Subject</th>
-                                    <th className="col-mono">Due date</th>
-                                    <th>Status</th>
-                                  </tr>
-                                </thead>
-                                <tbody>
-                                  {dueSoon.map((item) => (
-                                    <tr key={item._id}>
-                                      <td>{item.title}</td>
-                                      <td>
-                                        <span className="badge badge-neutral">
-                                          {item.subject?.code}
-                                        </span>{" "}
-                                        {item.subject?.name}
-                                      </td>
-                                      <td className="col-mono">{item.dueDate}</td>
-                                      <td>
-                                        {item.mySubmission ? (
-                                          <span
-                                            className={`badge ${
-                                              item.mySubmission.status ===
-                                              "reviewed"
-                                                ? "badge-success"
-                                                : "badge-info"
-                                            }`}
-                                          >
-                                            {item.mySubmission.status}
-                                          </span>
-                                        ) : (
-                                          <span className="badge badge-warning">
-                                            Pending
-                                          </span>
-                                        )}
-                                      </td>
-                                    </tr>
-                                  ))}
-                                </tbody>
-                              </table>
+                        <>
+                          <section className="sheet">
+                            <div className="sheet-header">
+                              <h2>Today&apos;s classes ({todayDay})</h2>
+                              <Link
+                                to="/timetable"
+                                className="btn btn-small btn-secondary"
+                              >
+                                Weekly timetable
+                              </Link>
                             </div>
-                          )}
-                        </section>
+                            {todaysClasses.length === 0 ? (
+                              <EmptyState
+                                title={`No classes scheduled for ${todayDay}`}
+                                description="Your scheduled lectures and labs for today appear here once added by an administrator."
+                                actionLabel="View weekly timetable"
+                                actionTo="/timetable"
+                              />
+                            ) : (
+                              <div className="table-wrapper">
+                                <table className="ledger-table">
+                                  <thead>
+                                    <tr>
+                                      <th className="col-mono">Time</th>
+                                      <th>Subject</th>
+                                      <th>Faculty</th>
+                                      <th>Room</th>
+                                    </tr>
+                                  </thead>
+                                  <tbody>
+                                    {todaysClasses.map((slot) => (
+                                      <tr key={slot._id}>
+                                        <td className="col-mono">
+                                          {slot.startTime}–{slot.endTime}
+                                        </td>
+                                        <td>
+                                          <span className="badge badge-neutral">
+                                            {slot.subject?.code}
+                                          </span>{" "}
+                                          {slot.subject?.name}
+                                        </td>
+                                        <td>
+                                          {slot.subject?.facultyName || "—"}
+                                        </td>
+                                        <td>{slot.room}</td>
+                                      </tr>
+                                    ))}
+                                  </tbody>
+                                </table>
+                              </div>
+                            )}
+                          </section>
+
+                          <section className="sheet">
+                            <div className="sheet-header">
+                              <h2>Due soon assignments ({dueSoon.length})</h2>
+                              <Link
+                                to="/assignments"
+                                className="btn btn-small btn-secondary"
+                              >
+                                All assignments
+                              </Link>
+                            </div>
+                            {dueSoon.length === 0 ? (
+                              <EmptyState
+                                title="No assignments due in the next 7 days"
+                                description="Assignments posted by your faculty for the next 7 days appear here."
+                                actionLabel="Open assignments"
+                                actionTo="/assignments"
+                              />
+                            ) : (
+                              <div className="table-wrapper">
+                                <table className="ledger-table">
+                                  <thead>
+                                    <tr>
+                                      <th>Assignment</th>
+                                      <th>Subject</th>
+                                      <th className="col-mono">Due date</th>
+                                      <th>Status</th>
+                                    </tr>
+                                  </thead>
+                                  <tbody>
+                                    {dueSoon.map((item) => (
+                                      <tr key={item._id}>
+                                        <td>{item.title}</td>
+                                        <td>
+                                          <span className="badge badge-neutral">
+                                            {item.subject?.code}
+                                          </span>{" "}
+                                          {item.subject?.name}
+                                        </td>
+                                        <td className="col-mono">{item.dueDate}</td>
+                                        <td>
+                                          {item.mySubmission ? (
+                                            <span
+                                              className={`badge ${
+                                                item.mySubmission.status ===
+                                                "reviewed"
+                                                  ? "badge-success"
+                                                  : "badge-info"
+                                              }`}
+                                            >
+                                              {item.mySubmission.status}
+                                            </span>
+                                          ) : (
+                                            <span className="badge badge-warning">
+                                              Pending
+                                            </span>
+                                          )}
+                                        </td>
+                                      </tr>
+                                    ))}
+                                  </tbody>
+                                </table>
+                              </div>
+                            )}
+                          </section>
+                        </>
                       );
                     })()}
                   </>

@@ -13,6 +13,8 @@ const facultyRoutes = require("./routes/facultyRoutes");
 const noticeRoutes = require("./routes/noticeRoutes");
 const assignmentRoutes = require("./routes/assignmentRoutes");
 const notificationRoutes = require("./routes/notificationRoutes");
+const timetableRoutes = require("./routes/timetableRoutes");
+const requestRoutes = require("./routes/requestRoutes");
 
 const app = express();
 
@@ -34,6 +36,8 @@ app.use("/api/faculty", facultyRoutes);
 app.use("/api/notices", noticeRoutes);
 app.use("/api/assignments", assignmentRoutes);
 app.use("/api/notifications", notificationRoutes);
+app.use("/api/timetable", timetableRoutes);
+app.use("/api/requests", requestRoutes);
 
 const PORT = process.env.PORT || 5000;
 
