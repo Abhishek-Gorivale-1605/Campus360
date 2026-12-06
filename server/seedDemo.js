@@ -12,6 +12,18 @@ const Exam = require("./models/Exam");
 const Marks = require("./models/Marks");
 const Notice = require("./models/Notice");
 const User = require("./models/User");
+const Assignment = require("./models/Assignment");
+const Submission = require("./models/Submission");
+const Notification = require("./models/Notification");
+
+function addDaysString(days) {
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
 
 // Idempotent demo data seeder for Campus360 lab demos and screenshots
 async function seedDemo() {
@@ -137,7 +149,7 @@ async function seedDemo() {
     { upsert: true, returnDocument: "after", runValidators: true }
   );
 
-  await Subject.findOneAndUpdate(
+  const it301 = await Subject.findOneAndUpdate(
     { code: "IT301" },
     {
       name: "Data Structures",
@@ -297,7 +309,7 @@ async function seedDemo() {
     { upsert: true, returnDocument: "after", runValidators: true }
   );
 
-  await User.findOneAndUpdate(
+  const meeraUser = await User.findOneAndUpdate(
     { email: "meera@campus360.edu" },
     {
       name: meera.name,
@@ -310,7 +322,7 @@ async function seedDemo() {
     { upsert: true, returnDocument: "after", runValidators: true }
   );
 
-  await User.findOneAndUpdate(
+  const aaravUser = await User.findOneAndUpdate(
     { email: "aarav@campus360.edu" },
     {
       name: aarav.name,
@@ -323,7 +335,7 @@ async function seedDemo() {
     { upsert: true, returnDocument: "after", runValidators: true }
   );
 
-  await User.findOneAndUpdate(
+  const priyaUser = await User.findOneAndUpdate(
     { email: "priya@campus360.edu" },
     {
       name: priya.name,
@@ -337,7 +349,7 @@ async function seedDemo() {
   );
 
   // Rohan: attendance only (no marks)
-  await User.findOneAndUpdate(
+  const rohanUser = await User.findOneAndUpdate(
     { email: "rohan@campus360.edu" },
     {
       name: rohan.name,
@@ -351,7 +363,7 @@ async function seedDemo() {
   );
 
   // Sneha: new-student state (no attendance, no marks yet)
-  await User.findOneAndUpdate(
+  const snehaUser = await User.findOneAndUpdate(
     { email: "sneha@campus360.edu" },
     {
       name: sneha.name,
@@ -401,6 +413,130 @@ async function seedDemo() {
       { upsert: true, returnDocument: "after", runValidators: true }
     );
   }
+
+  // 10. Assignments & Submissions (Phase 2)
+  const assign1 = await Assignment.findOneAndUpdate(
+    { title: "REST API Architecture Worksheet", subject: cs501._id },
+    {
+      title: "REST API Architecture Worksheet",
+      description:
+        "Document all Campus360 endpoints with HTTP methods, status codes, and JWT auth requirements.",
+      subject: cs501._id,
+      dueDate: addDaysString(2),
+      createdBy: meeraUser._id,
+    },
+    { upsert: true, returnDocument: "after", runValidators: true }
+  );
+
+  const assign2 = await Assignment.findOneAndUpdate(
+    { title: "ER Diagram & Normalization Exercise", subject: cs502._id },
+    {
+      title: "ER Diagram & Normalization Exercise",
+      description:
+        "Normalize the attendance and marks schema up to 3NF and share a link or written summary.",
+      subject: cs502._id,
+      dueDate: addDaysString(5),
+      createdBy: meeraUser._id,
+    },
+    { upsert: true, returnDocument: "after", runValidators: true }
+  );
+
+  await Assignment.findOneAndUpdate(
+    { title: "Linked List Complexity Notes", subject: it301._id },
+    {
+      title: "Linked List Complexity Notes",
+      description:
+        "Compare singly and doubly linked list operations with time complexity table.",
+      subject: it301._id,
+      dueDate: addDaysString(4),
+      createdBy: adminUser._id,
+    },
+    { upsert: true, returnDocument: "after", runValidators: true }
+  );
+
+  await Submission.findOneAndUpdate(
+    { assignment: assign1._id, student: aarav._id },
+    {
+      assignment: assign1._id,
+      student: aarav._id,
+      answerText: "Completed endpoint table covering auth, attendance, marks, and assignments.",
+      link: "https://github.com/campus360/demo-rest-notes",
+      submittedAt: new Date(),
+      isLate: false,
+      status: "reviewed",
+      remarks: "Well structured with accurate status codes.",
+    },
+    { upsert: true, returnDocument: "after", runValidators: true }
+  );
+
+  await Submission.findOneAndUpdate(
+    { assignment: assign1._id, student: priya._id },
+    {
+      assignment: assign1._id,
+      student: priya._id,
+      answerText: "Submitted endpoint summary and sample payloads.",
+      link: "",
+      submittedAt: new Date(),
+      isLate: false,
+      status: "submitted",
+      remarks: "",
+    },
+    { upsert: true, returnDocument: "after", runValidators: true }
+  );
+
+  // 11. Notifications (Phase 2 - idempotent demo alerts per user)
+  const seededUserIds = [
+    aaravUser._id,
+    priyaUser._id,
+    rohanUser._id,
+    snehaUser._id,
+    meeraUser._id,
+  ];
+  await Notification.deleteMany({ user: { $in: seededUserIds } });
+  await Notification.insertMany([
+    {
+      user: aaravUser._id,
+      type: "assignment",
+      message: `Submission reviewed for ${assign1.title} (CS501)`,
+      link: "/assignments",
+      read: false,
+    },
+    {
+      user: aaravUser._id,
+      type: "marks",
+      message: "Marks updated for Unit Test 1 (CS501): 46/50",
+      link: "/marks",
+      read: true,
+    },
+    {
+      user: priyaUser._id,
+      type: "attendance",
+      message: "Low attendance alert: CS501 is at 50% (below 75%)",
+      link: "/attendance",
+      read: false,
+    },
+    {
+      user: rohanUser._id,
+      type: "assignment",
+      message: `New assignment in CS502: ${assign2.title} (due ${assign2.dueDate})`,
+      link: "/assignments",
+      read: false,
+    },
+    {
+      user: snehaUser._id,
+      type: "assignment",
+      message: "New assignment in IT301: Linked List Complexity Notes",
+      link: "/assignments",
+      read: false,
+    },
+    {
+      user: meeraUser._id,
+      type: "notice",
+      message: "New notice: Welcome to Campus360 Portal",
+      link: "/notices",
+      read: false,
+    },
+  ]);
 
   console.log("Demo data seeded successfully!");
   console.log("Demo logins:");

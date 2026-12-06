@@ -15,11 +15,12 @@ Campus360/
 ├── client/
 │   ├── src/
 │   │   ├── api/axios.js
-│   │   ├── components/ (Navbar, ProtectedRoute, StudentForm, StudentTable, SubjectForm, SubjectTable, ExamForm)
+│   │   ├── components/ (Navbar, NotificationBell, EmptyState, ProtectedRoute, StudentForm, StudentTable, SubjectForm, SubjectTable, ExamForm)
 │   │   ├── context/AuthContext.jsx
-│   │   ├── pages/ (Dashboard, Login, Students, Subjects, Attendance, Exams, Marks, Departments, Faculty, Notices, Users, NotFound)
+│   │   ├── pages/ (Dashboard, Login, Register, Students, Subjects, Assignments, Attendance, Exams, Marks, Departments, Faculty, Notices, Users, Tools, Profile, NotFound)
 │   │   ├── App.jsx
 │   │   ├── index.css
+│   │   ├── theme.css
 │   │   └── main.jsx
 │   └── package.json
 └── server/
@@ -102,22 +103,27 @@ Open http://localhost:5173/ in your browser.
 |---|---|---|---|
 | **Admin** | `admin@campus360.edu` | `admin123` | Full access to all modules and user management |
 | **Faculty** | `meera@campus360.edu` | `password123` | View students, mark attendance, enter marks, post notices |
-| **Student** | `aarav@campus360.edu` | `password123` | View own attendance, results, report card, upcoming exams, notices |
-| **Student** | `priya@campus360.edu` | `password123` | Includes a `< 75%` low-attendance warning sample |
+| **Student** | `aarav@campus360.edu` | `password123` | Full attendance, marks, and reviewed assignment sample |
+| **Student** | `priya@campus360.edu` | `password123` | Includes a `< 75%` low-attendance warning + unread notification |
+| **Student** | `rohan@campus360.edu` | `password123` | Attendance only (no marks yet) |
+| **Student** | `sneha@campus360.edu` | `password123` | Brand-new student state (no attendance or marks yet) |
 
 ## Features & Role Permissions
 
 | Module | Endpoints | Admin | Faculty | Student |
 |---|---|---|---|---|
-| **Auth** | `/api/auth/login`, `/api/auth/me`, `/api/auth/users` | Manage users | Login / Me | Login / Me |
+| **Auth & Profile** | `/api/auth/register`, `/api/auth/login`, `/api/auth/me`, `/api/auth/change-password`, `/api/auth/users` | Manage users, profile, password | Profile, change password | Direct student signup, profile, change password |
 | **Students** | `/api/students` | Full CRUD | Read | Read own profile |
 | **Departments** | `/api/departments` | Full CRUD | Read | Read |
 | **Faculty** | `/api/faculty` | Full CRUD | — | — |
 | **Subjects** | `/api/subjects` | Full CRUD | Read | Read |
-| **Attendance** | `/api/attendance` | Mark, edit, view summaries | Mark, edit, view summaries | View own attendance (`< 75%` flagged) |
+| **Assignments & Submissions** | `/api/assignments`, `/api/assignments/:id/submit`, `/api/assignments/:id/submissions`, `/api/assignments/submissions/:submissionId/review` | View all assignments & submissions | Create, edit, delete & review for own subjects | View own class assignments, submit/resubmit, view remarks |
+| **Attendance** | `/api/attendance` | Mark, edit, view summaries | Mark, edit & view for own subjects | View own attendance (`< 75%` flagged) |
 | **Exams** | `/api/exams` | Full CRUD | Read | Read |
-| **Marks & Grades** | `/api/marks` | Enter/edit marks, view results | Enter/edit marks, view results | View own results, SGPA & printable report card |
+| **Marks & Grades** | `/api/marks` | Enter/edit marks, view results | Enter/edit & view for own subjects | View own results, SGPA & printable report card |
 | **Notices** | `/api/notices` | Create, edit, delete, read | Create, edit, delete, read | Read relevant notices |
+| **Notifications** | `/api/notifications`, `/api/notifications/:id/read`, `/api/notifications/read-all` | Read & mark own notifications read | Read & mark own notifications read | Read & mark own notifications read |
+| **Student Tools** | `/tools` (client-side) | — | — | 75% Attendance calculator & SGPA calculator |
 
 ### Grading Scale (`server/controllers/marksController.js`)
 

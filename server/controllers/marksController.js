@@ -2,7 +2,9 @@ const mongoose = require("mongoose");
 const Marks = require("../models/Marks");
 const Exam = require("../models/Exam");
 const Student = require("../models/Student");
+const User = require("../models/User");
 const { isFacultyAssignedToSubject } = require("../middleware/auth");
+const { createNotifications } = require("./notificationController");
 
 // Default percentage-based grading scale (easy to adjust here)
 const GRADE_SCALE = [
@@ -138,6 +140,19 @@ const saveMarks = async (req, res) => {
         },
       })
       .populate("student", "name rollNo department semester");
+
+    // Notify the student when their marks are recorded or updated
+    const studentUser = await User.findOne({
+      role: "student",
+      profile: studentDoc._id,
+    }).select("_id");
+    if (studentUser) {
+      await createNotifications([studentUser._id], {
+        type: "marks",
+        message: `Marks updated for ${examDoc.title} (${examDoc.subject?.code || "Exam"}): ${numericMarks}/${examDoc.maxMarks}`,
+        link: "/marks",
+      });
+    }
 
     return res.status(existing ? 200 : 201).json(formatMarksResult(saved));
   } catch (err) {

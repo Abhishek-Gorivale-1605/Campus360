@@ -2,7 +2,9 @@ const mongoose = require("mongoose");
 const Attendance = require("../models/Attendance");
 const Student = require("../models/Student");
 const Subject = require("../models/Subject");
+const User = require("../models/User");
 const { isFacultyAssignedToSubject } = require("../middleware/auth");
+const { createNotifications } = require("./notificationController");
 
 // Minimum attendance percentage required before flagging as low attendance
 const LOW_ATTENDANCE_THRESHOLD = 75;
@@ -88,6 +90,52 @@ const markAttendance = async (req, res) => {
     )
       .populate("subject", "name code department semester")
       .populate("records.student", "name rollNo department semester");
+
+    // Check updated subject attendance for every student on this sheet and notify if below 75%
+    const allSubjectSessions = await Attendance.find({ subject }).select(
+      "records"
+    );
+    const statsByStudent = new Map();
+    for (const session of allSubjectSessions) {
+      for (const rec of session.records || []) {
+        const sId = String(rec.student);
+        if (!statsByStudent.has(sId)) {
+          statsByStudent.set(sId, { present: 0, total: 0 });
+        }
+        const entry = statsByStudent.get(sId);
+        entry.total += 1;
+        if (rec.status === "present") entry.present += 1;
+      }
+    }
+
+    const lowStudentIds = [];
+    const lowPctByStudent = new Map();
+    for (const item of records) {
+      const sId = String(item.student);
+      const stat = statsByStudent.get(sId);
+      if (!stat || stat.total === 0) continue;
+      const pct = Math.round((stat.present / stat.total) * 10000) / 100;
+      if (pct < LOW_ATTENDANCE_THRESHOLD) {
+        lowStudentIds.push(sId);
+        lowPctByStudent.set(sId, pct);
+      }
+    }
+
+    if (lowStudentIds.length > 0) {
+      const studentUsers = await User.find({
+        role: "student",
+        profile: { $in: lowStudentIds },
+      }).select("_id profile");
+
+      for (const u of studentUsers) {
+        const pct = lowPctByStudent.get(String(u.profile));
+        await createNotifications([u._id], {
+          type: "attendance",
+          message: `Low attendance alert: ${subjectDoc.code} is at ${pct}% (below ${LOW_ATTENDANCE_THRESHOLD}%)`,
+          link: "/attendance",
+        });
+      }
+    }
 
     return res.status(existing ? 200 : 201).json(saved);
   } catch (err) {

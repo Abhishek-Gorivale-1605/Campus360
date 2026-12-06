@@ -401,6 +401,7 @@ function Dashboard() {
             api.get("/exams"),
             api.get("/notices"),
             api.get("/subjects"),
+            api.get("/assignments"),
           ];
           if (user.profile) {
             requests.push(
@@ -409,13 +410,21 @@ function Dashboard() {
               api.get(`/marks/student/${user.profile}`)
             );
           }
-          const [examsRes, noticesRes, subjectsRes, studentRes, attRes, marksRes] =
-            await Promise.all(requests);
+          const [
+            examsRes,
+            noticesRes,
+            subjectsRes,
+            assignRes,
+            studentRes,
+            attRes,
+            marksRes,
+          ] = await Promise.all(requests);
           if (!cancelled) {
             setData({
               exams: examsRes.data || [],
               notices: noticesRes.data || [],
               subjects: subjectsRes.data || [],
+              assignments: assignRes.data || [],
               student: studentRes?.data || null,
               attendance: attRes?.data || null,
               marks: marksRes?.data || null,
@@ -1176,6 +1185,85 @@ function Dashboard() {
                         </div>
                       )}
                     </section>
+
+                    {(() => {
+                      const todayMs = new Date(`${today}T00:00:00`).getTime();
+                      const dueSoon = (data.assignments || []).filter((a) => {
+                        if (!a.dueDate || a.dueDate < today) return false;
+                        const dueMs = new Date(`${a.dueDate}T00:00:00`).getTime();
+                        const daysLeft = Math.round(
+                          (dueMs - todayMs) / (1000 * 60 * 60 * 24)
+                        );
+                        return daysLeft <= 7;
+                      });
+
+                      return (
+                        <section className="sheet">
+                          <div className="sheet-header">
+                            <h2>Due soon assignments ({dueSoon.length})</h2>
+                            <Link
+                              to="/assignments"
+                              className="btn btn-small btn-secondary"
+                            >
+                              All assignments
+                            </Link>
+                          </div>
+                          {dueSoon.length === 0 ? (
+                            <EmptyState
+                              title="No assignments due in the next 7 days"
+                              description="Assignments posted by your faculty for the next 7 days appear here."
+                              actionLabel="Open assignments"
+                              actionTo="/assignments"
+                            />
+                          ) : (
+                            <div className="table-wrapper">
+                              <table className="ledger-table">
+                                <thead>
+                                  <tr>
+                                    <th>Assignment</th>
+                                    <th>Subject</th>
+                                    <th className="col-mono">Due date</th>
+                                    <th>Status</th>
+                                  </tr>
+                                </thead>
+                                <tbody>
+                                  {dueSoon.map((item) => (
+                                    <tr key={item._id}>
+                                      <td>{item.title}</td>
+                                      <td>
+                                        <span className="badge badge-neutral">
+                                          {item.subject?.code}
+                                        </span>{" "}
+                                        {item.subject?.name}
+                                      </td>
+                                      <td className="col-mono">{item.dueDate}</td>
+                                      <td>
+                                        {item.mySubmission ? (
+                                          <span
+                                            className={`badge ${
+                                              item.mySubmission.status ===
+                                              "reviewed"
+                                                ? "badge-success"
+                                                : "badge-info"
+                                            }`}
+                                          >
+                                            {item.mySubmission.status}
+                                          </span>
+                                        ) : (
+                                          <span className="badge badge-warning">
+                                            Pending
+                                          </span>
+                                        )}
+                                      </td>
+                                    </tr>
+                                  ))}
+                                </tbody>
+                              </table>
+                            </div>
+                          )}
+                        </section>
+                      );
+                    })()}
                   </>
                 );
               })()}

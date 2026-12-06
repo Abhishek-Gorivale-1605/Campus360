@@ -1,6 +1,7 @@
 import { BrowserRouter, Route, Routes, useLocation } from "react-router-dom";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import Navbar from "./components/Navbar";
+import NotificationBell from "./components/NotificationBell";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Landing from "./Landing";
 import Login from "./pages/Login";
@@ -8,6 +9,7 @@ import Register from "./pages/Register";
 import Dashboard from "./pages/Dashboard";
 import Students from "./pages/Students";
 import Subjects from "./pages/Subjects";
+import Assignments from "./pages/Assignments";
 import Attendance from "./pages/Attendance";
 import Exams from "./pages/Exams";
 import Marks from "./pages/Marks";
@@ -29,6 +31,7 @@ const PAGE_LABELS = {
   "/": "Dashboard",
   "/students": "Students",
   "/subjects": "Subjects",
+  "/assignments": "Assignments",
   "/attendance": "Attendance",
   "/exams": "Examinations",
   "/marks": "Marks & Results",
@@ -67,6 +70,7 @@ function AppShell() {
               <span>{TODAY_LABEL}</span>
               <span>·</span>
               <span>{user?.email}</span>
+              <NotificationBell />
               <span className="role-chip">{user?.role}</span>
             </div>
           </div>
@@ -103,6 +107,14 @@ function AppShell() {
                 element={
                   <ProtectedRoute>
                     <Subjects />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/assignments"
+                element={
+                  <ProtectedRoute>
+                    <Assignments />
                   </ProtectedRoute>
                 }
               />

@@ -40,6 +40,13 @@ function NavIcon({ name }) {
           <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
         </svg>
       );
+    case "assignments":
+      return (
+        <svg {...props}>
+          <path d="M9 11l3 3L22 4" />
+          <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+        </svg>
+      );
     case "attendance":
       return (
         <svg {...props}>
@@ -226,6 +233,17 @@ function Navbar() {
           </NavLink>
 
           <NavLink
+            to="/assignments"
+            onClick={closeMenu}
+            className={({ isActive }) =>
+              isActive ? "nav-link active" : "nav-link"
+            }
+          >
+            <NavIcon name="assignments" />
+            Assignments
+          </NavLink>
+
+          <NavLink
             to="/attendance"
             onClick={closeMenu}
             className={({ isActive }) =>
@@ -258,6 +276,7 @@ function Navbar() {
             Marks
           </NavLink>
 
+          <div className="nav-section-label">Campus &amp; Account</div>
           {user?.role === "student" && (
             <NavLink
               to="/tools"
@@ -271,7 +290,6 @@ function Navbar() {
             </NavLink>
           )}
 
-          <div className="nav-section-label">Administration</div>
           <NavLink
             to="/departments"
             onClick={closeMenu}
@@ -307,6 +325,7 @@ function Navbar() {
 
           {isAdmin && (
             <>
+              <div className="nav-section-label">Administration</div>
               <NavLink
                 to="/faculty"
                 onClick={closeMenu}

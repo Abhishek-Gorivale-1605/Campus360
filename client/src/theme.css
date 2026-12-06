@@ -382,6 +382,153 @@ td,
   font-size: 0.875rem;
   color: var(--ink-primary);
 }
+
+/* 9. Topbar Notifications Bell & Assignments */
+.notif-wrap {
+  position: relative;
+}
+.notif-bell-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-rule);
+  background: var(--bg-surface);
+  color: var(--ink-primary);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.notif-bell-btn:hover {
+  border-color: var(--role);
+  background: var(--accent-tint);
+}
+.notif-count {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--role);
+  color: #ffffff;
+  font-size: 0.68rem;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+}
+.notif-dropdown {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  width: 330px;
+  max-height: 400px;
+  overflow-y: auto;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-rule);
+  border-radius: var(--radius-md);
+  box-shadow: 0 14px 32px -12px rgba(16, 26, 51, 0.28);
+  z-index: 40;
+  padding: 0.75rem;
+}
+.notif-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-bottom: 0.55rem;
+  margin-bottom: 0.5rem;
+  border-bottom: 1px solid var(--border-rule);
+}
+.notif-empty {
+  margin: 0;
+  padding: 0.75rem 0.25rem;
+  font-size: 0.84rem;
+  color: var(--ink-muted);
+}
+.notif-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.35rem;
+}
+.notif-item {
+  width: 100%;
+  text-align: left;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  padding: 0.55rem 0.65rem;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  font-family: inherit;
+}
+.notif-item:hover {
+  background: var(--row-hover);
+  border-color: var(--border-rule);
+}
+.notif-item.unread {
+  background: var(--accent-tint);
+  border-left: 3px solid var(--role);
+}
+.notif-msg {
+  font-size: 0.84rem;
+  color: var(--ink-primary);
+  font-weight: 500;
+}
+.notif-time {
+  font-size: 0.74rem;
+  color: var(--ink-muted);
+}
+
+.assignments-list {
+  display: grid;
+  gap: 0.9rem;
+}
+.assignment-card {
+  border: 1px solid var(--border-rule);
+  border-radius: var(--radius-md);
+  padding: 1.05rem 1.15rem;
+  background: var(--bg-surface);
+}
+.assignment-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.assignment-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 0.45rem;
+}
+.assignment-title {
+  margin: 0 0 0.2rem;
+  font-size: 1.05rem;
+}
+.assignment-desc {
+  margin: 0.75rem 0 0;
+  font-size: 0.9rem;
+  color: var(--ink-primary);
+  white-space: pre-wrap;
+}
+.assignment-submission-box,
+.assignment-submit-form {
+  margin-top: 0.85rem;
+  padding: 0.8rem 0.95rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-rule);
+  background: var(--row-hover);
+  font-size: 0.875rem;
+}
 @media (max-width: 960px) {
   .transcript-cell {
     border-bottom: 1px solid var(--border-rule);

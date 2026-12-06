@@ -1,6 +1,9 @@
 const mongoose = require("mongoose");
 const Notice = require("../models/Notice");
 const Student = require("../models/Student");
+const Faculty = require("../models/Faculty");
+const User = require("../models/User");
+const { createNotifications } = require("./notificationController");
 
 function handleNoticeError(res, err) {
   if (err.name === "ValidationError") {
@@ -128,6 +131,52 @@ const createNotice = async (req, res) => {
     });
 
     const populated = await created.populate("postedBy", "name role email");
+
+    // Create notifications for users in the notice audience (excluding author)
+    let targetUserIds = [];
+    if (cleanAudience.type === "all") {
+      const users = await User.find({ _id: { $ne: req.user._id } }).select(
+        "_id"
+      );
+      targetUserIds = users.map((u) => u._id);
+    } else if (cleanAudience.type === "department") {
+      const [students, facultyMembers] = await Promise.all([
+        Student.find({ department: cleanAudience.department }).select("_id"),
+        Faculty.find({ department: cleanAudience.department }).select("_id"),
+      ]);
+      const profileIds = [
+        ...students.map((s) => s._id),
+        ...facultyMembers.map((f) => f._id),
+      ];
+      if (profileIds.length > 0) {
+        const users = await User.find({
+          _id: { $ne: req.user._id },
+          profile: { $in: profileIds },
+        }).select("_id");
+        targetUserIds = users.map((u) => u._id);
+      }
+    } else if (cleanAudience.type === "semester") {
+      const studentFilter = { semester: Number(cleanAudience.semester) };
+      if (cleanAudience.department) {
+        studentFilter.department = cleanAudience.department;
+      }
+      const students = await Student.find(studentFilter).select("_id");
+      if (students.length > 0) {
+        const users = await User.find({
+          _id: { $ne: req.user._id },
+          role: "student",
+          profile: { $in: students.map((s) => s._id) },
+        }).select("_id");
+        targetUserIds = users.map((u) => u._id);
+      }
+    }
+
+    await createNotifications(targetUserIds, {
+      type: "notice",
+      message: `New notice: ${populated.title}`,
+      link: "/notices",
+    });
+
     return res.status(201).json(populated);
   } catch (err) {
     return handleNoticeError(res, err);
