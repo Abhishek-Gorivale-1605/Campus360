@@ -28,9 +28,50 @@
   --accent-cobalt: var(--role);
   --accent-cobalt-bright: var(--role);
   --accent-cobalt-dark: var(--ink-deep);
-  --accent-tint: color-mix(in srgb, var(--role) 9%, #fff);
-  --row-hover: color-mix(in srgb, var(--role) 5%, #fff);
-  --focus-ring: 0 0 0 2px #fff, 0 0 0 4px var(--role);
+  --accent-tint: color-mix(in srgb, var(--role) 9%, var(--bg-surface));
+  --row-hover: color-mix(in srgb, var(--role) 5%, var(--bg-surface));
+  --focus-ring: 0 0 0 2px var(--bg-surface), 0 0 0 4px var(--role);
+}
+
+/* Dark theme overrides — preserves role accents (ultramarine / teal / tangerine) */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg-paper: #0b1120;
+  --bg-surface: #131c31;
+  --ink-primary: #f1f5f9;
+  --ink-muted: #94a3b8;
+  --border-rule: #24314d;
+  --table-head: #19243e;
+  --ink-deep: #090e1a;
+  --shadow-sheet: 0 2px 6px rgba(0, 0, 0, 0.35),
+    0 10px 26px -12px rgba(0, 0, 0, 0.55);
+
+  --tone-indigo-ink: #a5b4fc;
+  --tone-indigo-bg: #1a2448;
+  --tone-teal-ink: #5eead4;
+  --tone-teal-bg: #0f2e2b;
+  --tone-amber-ink: #fcd34d;
+  --tone-amber-bg: #33220a;
+  --tone-sky-ink: #93c5fd;
+  --tone-sky-bg: #152642;
+  --tone-violet-ink: #a5b4fc;
+  --tone-violet-bg: #1a2448;
+  --tone-rose-ink: #fca5a5;
+  --tone-rose-bg: #351419;
+
+  --status-pass-ink: #5eead4;
+  --status-pass-bg: #0f2e2b;
+  --status-pass-border: #115e59;
+  --status-danger-ink: #fca5a5;
+  --status-danger-bg: #351419;
+  --status-danger-border: #7f1d1d;
+  --status-info-ink: #a5b4fc;
+  --status-info-bg: #1a2448;
+  --status-info-border: #3730a3;
+}
+:root[data-theme="dark"] .app-shell {
+  --accent-tint: color-mix(in srgb, var(--role) 18%, var(--bg-surface));
+  --row-hover: color-mix(in srgb, var(--role) 10%, var(--bg-surface));
 }
 
 /* 2. Accessibility & Typography */
@@ -124,8 +165,8 @@ td,
   border-radius: var(--radius-md);
   background: linear-gradient(
     135deg,
-    color-mix(in srgb, var(--role) 7%, #fff) 0%,
-    #ffffff 65%
+    color-mix(in srgb, var(--role) 7%, var(--bg-surface)) 0%,
+    var(--bg-surface) 65%
   );
   background-image: none;
   padding: 1.5rem 1.6rem;
@@ -179,7 +220,7 @@ td,
 }
 .module-card:hover {
   transform: translateY(-2px);
-  background: #ffffff;
+  background: var(--bg-surface);
   border-color: var(--role);
   box-shadow: 0 12px 26px -14px color-mix(in srgb, var(--role) 45%, transparent);
 }
@@ -240,7 +281,7 @@ td,
 .table-wrapper {
   border: 1px solid var(--border-rule);
   border-radius: var(--radius-md);
-  background: #ffffff;
+  background: var(--bg-surface);
 }
 .ledger-table th,
 .student-table th {
@@ -593,7 +634,69 @@ td,
   font-size: 0.78rem;
   color: var(--ink-muted);
 }
+
+/* 11. Light / Dark Theme Toggle & Dark Surfaces */
+.theme-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 38px;
+  padding: 0 0.75rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-rule);
+  background: var(--bg-surface);
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.theme-toggle-btn:hover {
+  border-color: var(--role);
+  background: var(--accent-tint);
+}
+.theme-toggle-sidebar {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+}
+.theme-toggle-sidebar:hover {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.35);
+}
+.sidebar-mobile-actions {
+  display: none;
+  align-items: center;
+  gap: 0.5rem;
+}
+.auth-theme-bar {
+  display: flex;
+  justify-content: flex-end;
+  max-width: 880px;
+  margin: 0 auto 0.75rem;
+}
+:root[data-theme="dark"] .topbar {
+  background: rgba(19, 28, 49, 0.88);
+}
+:root[data-theme="dark"] .grade-O,
+:root[data-theme="dark"] .grade-A,
+:root[data-theme="dark"] .grade-B,
+:root[data-theme="dark"] .grade-C,
+:root[data-theme="dark"] .grade-D {
+  border-color: var(--border-rule);
+}
+:root[data-theme="dark"] .alert-warning {
+  border-color: #78350f;
+}
+:root[data-theme="dark"] .row-low-attendance:hover,
+:root[data-theme="dark"] .row-absent:hover {
+  background-color: #451a20 !important;
+}
 @media (max-width: 960px) {
+  .sidebar-mobile-actions {
+    display: inline-flex;
+  }
   .timetable-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

@@ -56,7 +56,7 @@ function AttendanceRingGauge({ percentage, threshold = 75 }) {
           cy="36"
           r={radius}
           fill="none"
-          stroke="#dde3ec"
+          stroke="var(--border-rule)"
           strokeWidth="6"
         />
         <circle
@@ -158,7 +158,7 @@ function SvgColumnChart({ title, items }) {
                     y1={y}
                     x2={width - padRight}
                     y2={y}
-                    stroke="#dde3ec"
+                    stroke="var(--border-rule)"
                     strokeDasharray={ratio === 0 ? undefined : "3 3"}
                   />
                   <text
@@ -166,7 +166,7 @@ function SvgColumnChart({ title, items }) {
                     y={y + 4}
                     textAnchor="end"
                     fontSize="10"
-                    fill="#475569"
+                    fill="var(--ink-muted)"
                   >
                     {Math.round(ratio * maxVal)}
                   </text>
@@ -202,7 +202,7 @@ function SvgColumnChart({ title, items }) {
                     textAnchor="middle"
                     fontSize="11"
                     fontWeight="600"
-                    fill="#0f172a"
+                    fill="var(--ink-primary)"
                   >
                     {item.displayValue}
                   </text>
@@ -211,7 +211,7 @@ function SvgColumnChart({ title, items }) {
                     y={height - 14}
                     textAnchor="middle"
                     fontSize="10.5"
-                    fill="#475569"
+                    fill="var(--ink-muted)"
                   >
                     {shortLabel}
                   </text>

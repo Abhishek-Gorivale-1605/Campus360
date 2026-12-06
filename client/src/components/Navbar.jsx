@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import ThemeToggle from "./ThemeToggle";
 
 function NavIcon({ name }) {
   const props = {
@@ -191,15 +192,18 @@ function Navbar() {
           </div>
         </div>
 
-        <button
-          type="button"
-          className="mobile-menu-btn"
-          aria-expanded={menuOpen}
-          aria-controls="primary-navigation"
-          onClick={() => setMenuOpen((prev) => !prev)}
-        >
-          {menuOpen ? "Close" : "Menu"}
-        </button>
+        <div className="sidebar-mobile-actions">
+          <ThemeToggle className="theme-toggle-sidebar" />
+          <button
+            type="button"
+            className="mobile-menu-btn"
+            aria-expanded={menuOpen}
+            aria-controls="primary-navigation"
+            onClick={() => setMenuOpen((prev) => !prev)}
+          >
+            {menuOpen ? "Close" : "Menu"}
+          </button>
+        </div>
       </div>
 
       <div

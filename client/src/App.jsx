@@ -1,7 +1,9 @@
 import { BrowserRouter, Route, Routes, useLocation } from "react-router-dom";
 import { AuthProvider, useAuth } from "./context/AuthContext";
+import { ThemeProvider } from "./context/ThemeContext";
 import Navbar from "./components/Navbar";
 import NotificationBell from "./components/NotificationBell";
+import ThemeToggle from "./components/ThemeToggle";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Landing from "./Landing";
 import Login from "./pages/Login";
@@ -75,6 +77,7 @@ function AppShell() {
               <span>·</span>
               <span>{user?.email}</span>
               <NotificationBell />
+              <ThemeToggle />
               <span className="role-chip">{user?.role}</span>
             </div>
           </div>
@@ -84,6 +87,11 @@ function AppShell() {
           id="main-content"
           className={isAuthenticated ? "main-content" : "auth-main"}
         >
+          {!isAuthenticated && (
+            <div className="auth-theme-bar">
+              <ThemeToggle />
+            </div>
+          )}
           <div
             className={isAuthenticated ? "page-container" : "auth-container"}
           >
@@ -221,11 +229,13 @@ function AppShell() {
 
 function App() {
   return (
-    <AuthProvider>
-      <BrowserRouter>
-        <AppShell />
-      </BrowserRouter>
-    </AuthProvider>
+    <ThemeProvider>
+      <AuthProvider>
+        <BrowserRouter>
+          <AppShell />
+        </BrowserRouter>
+      </AuthProvider>
+    </ThemeProvider>
   );
 }
 

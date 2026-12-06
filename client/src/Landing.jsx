@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import ThemeToggle from "./components/ThemeToggle";
 import "./landing.css";
 
 const PASS_MODES = {
@@ -103,6 +104,7 @@ function Landing() {
             <a href="#desks">Three desks</a>
             <a href="#features">Capabilities</a>
             <a href="#access">Access steps</a>
+            <ThemeToggle />
             <Link className="lp-btn lp-btn-line" to="/login">
               Sign in
             </Link>
