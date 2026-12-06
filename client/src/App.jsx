@@ -47,6 +47,9 @@ function AppShell() {
 
   return (
     <div className={isAuthenticated ? "app-shell" : ""} data-role={user?.role}>
+      <a className="skip-link" href="#main-content">
+        Skip to main content
+      </a>
       <Navbar />
       <div className={isAuthenticated ? "workspace-area" : ""}>
         {isAuthenticated && (
@@ -65,7 +68,10 @@ function AppShell() {
           </div>
         )}
 
-        <main className={isAuthenticated ? "main-content" : "auth-main"}>
+        <main
+          id="main-content"
+          className={isAuthenticated ? "main-content" : "auth-main"}
+        >
           <div
             className={isAuthenticated ? "page-container" : "auth-container"}
           >

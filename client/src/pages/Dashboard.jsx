@@ -94,6 +94,25 @@ const CHART_COLORS = [
   "#1e4e8c",
 ];
 
+function CardArrowIcon() {
+  return (
+    <svg
+      width="15"
+      height="15"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M5 12h14" />
+      <path d="m12 5 7 7-7 7" />
+    </svg>
+  );
+}
+
 function SvgColumnChart({ title, items }) {
   const maxVal = Math.max(1, ...items.map((i) => i.value || 0));
   const width = 440;
@@ -507,7 +526,9 @@ function Dashboard() {
                     {data.students.length} enrolled record(s)
                   </span>
                 </div>
-                <span className="module-card-arrow">→</span>
+                <span className="module-card-arrow">
+                  <CardArrowIcon />
+                </span>
               </Link>
               <Link to="/faculty" className="module-card card-violet">
                 <div>
@@ -516,7 +537,9 @@ function Dashboard() {
                     {data.faculty.length} teaching staff
                   </span>
                 </div>
-                <span className="module-card-arrow">→</span>
+                <span className="module-card-arrow">
+                  <CardArrowIcon />
+                </span>
               </Link>
               <Link to="/subjects" className="module-card card-teal">
                 <div>
@@ -525,7 +548,9 @@ function Dashboard() {
                     {data.subjects.length} course(s) offered
                   </span>
                 </div>
-                <span className="module-card-arrow">→</span>
+                <span className="module-card-arrow">
+                  <CardArrowIcon />
+                </span>
               </Link>
               <Link to="/exams" className="module-card card-amber">
                 <div>
@@ -535,7 +560,9 @@ function Dashboard() {
                     schedule(s)
                   </span>
                 </div>
-                <span className="module-card-arrow">→</span>
+                <span className="module-card-arrow">
+                  <CardArrowIcon />
+                </span>
               </Link>
               <Link to="/attendance" className="module-card">
                 <div>
@@ -544,7 +571,9 @@ function Dashboard() {
                     Daily sheets &amp; class summaries
                   </span>
                 </div>
-                <span className="module-card-arrow">→</span>
+                <span className="module-card-arrow">
+                  <CardArrowIcon />
+                </span>
               </Link>
               <Link to="/users" className="module-card card-rose">
                 <div>
@@ -553,7 +582,9 @@ function Dashboard() {
                     Admin, faculty &amp; student logins
                   </span>
                 </div>
-                <span className="module-card-arrow">→</span>
+                <span className="module-card-arrow">
+                  <CardArrowIcon />
+                </span>
               </Link>
             </div>
           </section>
