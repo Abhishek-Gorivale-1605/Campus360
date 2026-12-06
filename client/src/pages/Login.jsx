@@ -1,6 +1,15 @@
 import { useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
+import ThemeToggle from "../components/ThemeToggle";
 import { useAuth } from "../context/AuthContext";
+import "./login.css";
+
+// Demo accounts from the README. Delete this list (and the chips below) before a real deployment.
+const DEMO_ACCOUNTS = [
+  { role: "student", label: "Student", email: "aarav@campus360.edu", password: "password123" },
+  { role: "faculty", label: "Faculty", email: "meera@campus360.edu", password: "password123" },
+  { role: "admin", label: "Admin", email: "admin@campus360.edu", password: "admin123" },
+];
 
 function Login() {
   const { login, isAuthenticated } = useAuth();
@@ -8,6 +17,8 @@ function Login() {
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [role, setRole] = useState(""); // only changes the accent colour
   const [errors, setErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [apiError, setApiError] = useState("");
@@ -17,27 +28,31 @@ function Login() {
   }
 
   function validate() {
-    const nextErrors = {};
+    const next = {};
     if (!email.trim()) {
-      nextErrors.email = "Enter your institutional email address.";
+      next.email = "Enter your email address.";
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      nextErrors.email =
-        "Enter a valid email address, such as name@campus360.edu.";
+      next.email = "That doesn't look like an email. Try name@campus360.edu.";
     }
-    if (!password) {
-      nextErrors.password = "Enter your password.";
-    }
-    setErrors(nextErrors);
-    return Object.keys(nextErrors).length === 0;
+    if (!password) next.password = "Enter your password.";
+    setErrors(next);
+    return Object.keys(next).length === 0;
+  }
+
+  // Fills the form so a demo takes one click. The user still presses Sign in.
+  function fillDemo(account) {
+    setRole(account.role);
+    setEmail(account.email);
+    setPassword(account.password);
+    setErrors({});
+    setApiError("");
   }
 
   async function handleSubmit(event) {
     event.preventDefault();
     if (!validate()) return;
-
     setIsSubmitting(true);
     setApiError("");
-
     try {
       await login(email.trim(), password);
       navigate("/", { replace: true });
@@ -45,7 +60,7 @@ function Login() {
       setApiError(
         err?.response?.data?.message ||
           err?.message ||
-          "Sign-in failed. Check your email and password."
+          "We couldn't sign you in. Check your email and password."
       );
     } finally {
       setIsSubmitting(false);
@@ -53,151 +68,107 @@ function Login() {
   }
 
   return (
-    <section className="login-portal" aria-labelledby="login-heading">
-      <div className="login-aside">
-        <div>
-          <div className="login-crest-row">
-            <div className="brand-crest" aria-hidden="true">
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
-                <path d="M6 12v5c3 3 9 3 12 0v-5" />
-              </svg>
-            </div>
-            <div>
-              <div className="login-brand">Campus360</div>
-              <div className="login-office-label">
-                Academic &amp; Examination Office
-              </div>
-            </div>
-          </div>
-
-          <p className="login-aside-copy">
-            Centralized portal for student enrollment, subject allocation,
-            daily attendance registers, examination schedules, and academic
-            transcripts.
+    <main className="lg" data-role={role}>
+      <section className="lg-stage" aria-label="About Campus360">
+        <span className="lg-orb lg-orb-a" aria-hidden="true" />
+        <span className="lg-orb lg-orb-b" aria-hidden="true" />
+        <div className="lg-stage-inner">
+          <Link to="/" className="lg-logo">
+            <i aria-hidden="true">C3</i>Campus360
+          </Link>
+          <h2>Pick up where your semester left off.</h2>
+          <p>
+            Attendance, exam dates, marks and notices, all on one pass.
           </p>
 
-          <div className="login-role-pills" aria-hidden="true">
-            <span className="login-role-pill tone-sky">Student Portal</span>
-            <span className="login-role-pill tone-teal">Faculty Desk</span>
-            <span className="login-role-pill tone-amber">Admin Office</span>
+          <div className="lg-demo">
+            <span id="demo-label">Try a demo account</span>
+            <div role="group" aria-labelledby="demo-label">
+              {DEMO_ACCOUNTS.map((a) => (
+                <button
+                  key={a.role}
+                  type="button"
+                  className={`lg-chip lg-chip-${a.role}`}
+                  aria-pressed={role === a.role}
+                  onClick={() => fillDemo(a)}
+                >
+                  {a.label}
+                </button>
+              ))}
+            </div>
+            <small>Fills the form for you. You still press Sign in.</small>
           </div>
         </div>
+      </section>
 
-        <ul className="login-role-list">
-          <li>
-            <strong>Students</strong> — View attendance registers, exam
-            timetables, hall tickets, and report cards.
-          </li>
-          <li>
-            <strong>Faculty</strong> — Record class attendance, enter exam
-            marks, and post announcements.
-          </li>
-          <li>
-            <strong>Administrators</strong> — Manage academic records,
-            departments, examinations, and user accounts.
-          </li>
-        </ul>
+      <section className="lg-panel" aria-labelledby="login-heading">
+        <div className="lg-panel-top">
+          <Link to="/" className="lg-back">← Back to home</Link>
+          <ThemeToggle />
+        </div>
+        <div className="lg-form-wrap">
+          <h1 id="login-heading">Sign in</h1>
+          <p className="lg-sub">Use the email and password for your Campus360 account.</p>
 
-        <svg
-          className="login-seal-watermark"
-          width="190"
-          height="190"
-          viewBox="0 0 120 120"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          aria-hidden="true"
-        >
-          <circle cx="60" cy="60" r="54" />
-          <circle cx="60" cy="60" r="46" strokeDasharray="3 3" />
-          <circle cx="60" cy="60" r="28" />
-          <path d="M60 20 L65 32 L55 32 Z" />
-          <path d="M60 100 L65 88 L55 88 Z" />
-          <path d="M20 60 L32 65 L32 55 Z" />
-          <path d="M100 60 L88 65 L88 55 Z" />
-          <path d="M44 56 L60 48 L76 56 L60 64 Z" />
-          <path d="M49 60 v9 c6 5 16 5 22 0 v-9" />
-        </svg>
-      </div>
+          {apiError && (
+            <div className="alert alert-error" role="alert">{apiError}</div>
+          )}
 
-      <div className="login-form-panel">
-        <h1 id="login-heading">Sign in</h1>
-        <p className="login-subtitle">
-          Use your institutional Campus360 email and password.
-        </p>
+          <form onSubmit={handleSubmit} noValidate>
+            <div className="lg-field">
+              <label htmlFor="login-email">Email address</label>
+              <input
+                id="login-email"
+                type="email"
+                autoComplete="email"
+                className={errors.email ? "input-invalid" : ""}
+                value={email}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  if (errors.email) setErrors((p) => ({ ...p, email: "" }));
+                }}
+                placeholder="name@campus360.edu"
+              />
+              {errors.email && <span className="field-error">{errors.email}</span>}
+            </div>
 
-        {isSubmitting && <div className="alert alert-info">Signing in...</div>}
-        {apiError && <div className="alert alert-error">{apiError}</div>}
+            <div className="lg-field">
+              <label htmlFor="login-password">Password</label>
+              <div className="lg-pw">
+                <input
+                  id="login-password"
+                  type={showPassword ? "text" : "password"}
+                  autoComplete="current-password"
+                  className={errors.password ? "input-invalid" : ""}
+                  value={password}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    if (errors.password) setErrors((p) => ({ ...p, password: "" }));
+                  }}
+                  placeholder="Your password"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((s) => !s)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                >
+                  {showPassword ? "Hide" : "Show"}
+                </button>
+              </div>
+              {errors.password && <span className="field-error">{errors.password}</span>}
+            </div>
 
-        <form onSubmit={handleSubmit} noValidate>
-          <div className="form-group">
-            <label htmlFor="login-email">Email address</label>
-            <input
-              id="login-email"
-              type="email"
-              autoComplete="email"
-              className={errors.email ? "input-invalid" : ""}
-              value={email}
-              onChange={(e) => {
-                setEmail(e.target.value);
-                if (errors.email) setErrors((prev) => ({ ...prev, email: "" }));
-              }}
-              placeholder="name@campus360.edu"
-            />
-            {errors.email && (
-              <span className="field-error">{errors.email}</span>
-            )}
-          </div>
-
-          <div className="form-group" style={{ marginTop: "0.95rem" }}>
-            <label htmlFor="login-password">Password</label>
-            <input
-              id="login-password"
-              type="password"
-              autoComplete="current-password"
-              className={errors.password ? "input-invalid" : ""}
-              value={password}
-              onChange={(e) => {
-                setPassword(e.target.value);
-                if (errors.password)
-                  setErrors((prev) => ({ ...prev, password: "" }));
-              }}
-              placeholder="Enter your password"
-            />
-            {errors.password && (
-              <span className="field-error">{errors.password}</span>
-            )}
-          </div>
-
-          <div className="form-actions">
-            <button
-              type="submit"
-              className="btn btn-primary"
-              style={{ width: "100%", padding: "0.6rem 1rem" }}
-              disabled={isSubmitting}
-            >
-              {isSubmitting ? "Signing in..." : "Sign in"}
+            <button type="submit" className="lg-submit" disabled={isSubmitting}>
+              {isSubmitting ? "Signing you in..." : "Sign in"}
             </button>
-          </div>
-        </form>
+          </form>
 
-        <p className="auth-switch-copy">
-          New student? <Link to="/register">Create a student account</Link>
-          {" · "}
-          <Link to="/">Back to home</Link>
-        </p>
-      </div>
-    </section>
+          <p className="lg-switch">
+            New here? <Link to="/register">Create a student account</Link>
+          </p>
+        </div>
+      </section>
+    </main>
   );
 }
 

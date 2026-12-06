@@ -57,6 +57,9 @@ function AppShell() {
   if (!isAuthenticated && location.pathname === "/") {
     return <Landing />;
   }
+  if (!isAuthenticated && location.pathname === "/login") {
+    return <Login />;
+  }
 
   return (
     <div className={isAuthenticated ? "app-shell" : ""} data-role={user?.role}>
