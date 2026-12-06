@@ -1,30 +1,30 @@
 /* Campus360 login page. Namespaced with .lg so it cannot affect other pages. */
 .lg {
-  --ink: #101a33;
-  --stage: #101a33;
-  --paper: #f3f5fb;
+  --ink: #363949;
+  --stage: #181a1e;
+  --paper: #f6f6f9;
   --surface: #ffffff;
-  --line: #d5dcec;
-  --muted: #4a5575;
-  --accent: #3346d9;
+  --line: #e6e8f2;
+  --muted: #677483;
+  --accent: #7380ec;
   min-height: 100vh;
   display: grid;
   grid-template-columns: 1fr 1fr;
-  font-family: var(--font-sans, "Figtree", system-ui, sans-serif);
+  font-family: var(--font-sans, "Poppins", system-ui, sans-serif);
   color: var(--ink);
   background: var(--paper);
 }
 :root[data-theme="dark"] .lg {
-  --ink: #f1f5f9;
-  --stage: #090e1a;
-  --paper: #0b1120;
-  --surface: #131c31;
-  --line: #24314d;
-  --muted: #94a3b8;
+  --ink: #edeffd;
+  --stage: #131518;
+  --paper: #181a1e;
+  --surface: #202528;
+  --line: #2d323b;
+  --muted: #a3bdcc;
 }
-.lg[data-role="admin"] { --accent: #3346d9; }
-.lg[data-role="faculty"] { --accent: #087f78; }
-.lg[data-role="student"] { --accent: #c2570c; }
+.lg[data-role="admin"] { --accent: #7380ec; }
+.lg[data-role="faculty"] { --accent: #0e9f7e; }
+.lg[data-role="student"] { --accent: #e07c24; }
 .lg *, .lg *::before, .lg *::after { box-sizing: border-box; }
 
 /* Left stage */
@@ -36,7 +36,7 @@
 .lg-logo { display: inline-flex; align-items: center; gap: 0.6rem; color: #fff; text-decoration: none; font: 700 1.2rem var(--font-serif, sans-serif); }
 .lg-logo i { width: 34px; height: 34px; border-radius: 10px; background: var(--accent); display: grid; place-items: center; font: normal 700 0.8rem var(--font-sans, sans-serif); transition: background 0.3s; }
 .lg-stage h2 { margin: 2.5rem 0 0.9rem; font: 700 clamp(2rem, 3.6vw, 3rem)/1.05 var(--font-serif, sans-serif); letter-spacing: -0.02em; }
-.lg-stage p { margin: 0; color: #c9d1e8; font-size: 1.05rem; }
+.lg-stage p { margin: 0; color: #a3bdcc; font-size: 1.05rem; }
 
 /* Demo chips */
 .lg-demo { margin-top: 2.2rem; display: grid; gap: 0.6rem; }

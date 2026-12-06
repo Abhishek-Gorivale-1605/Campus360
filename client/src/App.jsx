@@ -2,7 +2,6 @@ import { BrowserRouter, Route, Routes, useLocation } from "react-router-dom";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { ThemeProvider } from "./context/ThemeContext";
 import Navbar from "./components/Navbar";
-import NotificationBell from "./components/NotificationBell";
 import ThemeToggle from "./components/ThemeToggle";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Landing from "./Landing";
@@ -25,34 +24,9 @@ import Tools from "./pages/Tools";
 import Profile from "./pages/Profile";
 import NotFound from "./pages/NotFound";
 
-const TODAY_LABEL = new Date().toLocaleDateString("en-US", {
-  month: "short",
-  day: "numeric",
-  year: "numeric",
-});
-
-const PAGE_LABELS = {
-  "/": "Dashboard",
-  "/students": "Students",
-  "/subjects": "Subjects",
-  "/assignments": "Assignments",
-  "/timetable": "Timetable",
-  "/requests": "Requests",
-  "/attendance": "Attendance",
-  "/exams": "Examinations",
-  "/marks": "Marks & Results",
-  "/departments": "Departments",
-  "/faculty": "Faculty",
-  "/notices": "Notices",
-  "/users": "User Accounts",
-  "/tools": "Student Tools",
-  "/profile": "My Profile",
-};
-
 function AppShell() {
   const { isAuthenticated, user } = useAuth();
   const location = useLocation();
-  const currentLabel = PAGE_LABELS[location.pathname] || "Campus360";
 
   if (!isAuthenticated && location.pathname === "/") {
     return <Landing />;
@@ -62,43 +36,28 @@ function AppShell() {
   }
 
   return (
-    <div className={isAuthenticated ? "app-shell" : ""} data-role={user?.role}>
+    <div
+      className={isAuthenticated ? "ums-shell" : ""}
+      data-role={user?.role}
+    >
       <a className="skip-link" href="#main-content">
         Skip to main content
       </a>
       <Navbar />
-      <div className={isAuthenticated ? "workspace-area" : ""}>
-        {isAuthenticated && (
-          <div className="topbar no-print">
-            <div className="topbar-breadcrumb">
-              <span>Campus360</span>
-              <span>/</span>
-              <strong>{currentLabel}</strong>
-            </div>
-            <div className="topbar-meta">
-              <span>{TODAY_LABEL}</span>
-              <span>·</span>
-              <span>{user?.email}</span>
-              <NotificationBell />
-              <ThemeToggle />
-              <span className="role-chip">{user?.role}</span>
-            </div>
+
+      <main
+        id="main-content"
+        className={isAuthenticated ? "ums-main" : "auth-main"}
+      >
+        {!isAuthenticated && (
+          <div className="auth-theme-bar">
+            <ThemeToggle />
           </div>
         )}
-
-        <main
-          id="main-content"
-          className={isAuthenticated ? "main-content" : "auth-main"}
+        <div
+          className={isAuthenticated ? "ums-container" : "auth-container"}
         >
-          {!isAuthenticated && (
-            <div className="auth-theme-bar">
-              <ThemeToggle />
-            </div>
-          )}
-          <div
-            className={isAuthenticated ? "page-container" : "auth-container"}
-          >
-            <Routes>
+          <Routes>
               <Route path="/login" element={<Login />} />
               <Route path="/register" element={<Register />} />
               <Route
@@ -223,9 +182,8 @@ function AppShell() {
               />
               <Route path="*" element={<NotFound />} />
             </Routes>
-          </div>
-        </main>
-      </div>
+        </div>
+      </main>
     </div>
   );
 }

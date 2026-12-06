@@ -41,64 +41,191 @@ function formatNoticeDate(dateStr) {
   };
 }
 
-function AttendanceRingGauge({ percentage, threshold = 75 }) {
-  const safePct = Math.max(0, Math.min(100, Number(percentage) || 0));
-  const radius = 28;
+function getInitials(name) {
+  const parts = String(name || "")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  if (parts.length === 0) return "C3";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+}
+
+function UmsPastelIcon({ index }) {
+  const idx = index % 4;
+  const props = {
+    width: 18,
+    height: 18,
+    viewBox: "0 0 24 24",
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: 2,
+    strokeLinecap: "round",
+    strokeLinejoin: "round",
+    "aria-hidden": "true",
+  };
+  return (
+    <span className={`ums-pastel-icon ums-pastel-${idx}`} aria-hidden="true">
+      {idx === 0 && (
+        <svg {...props}>
+          <path d="M12 2L2 7l10 5 10-5-10-5z" />
+          <path d="M2 17l10 5 10-5" />
+          <path d="M2 12l10 5 10-5" />
+        </svg>
+      )}
+      {idx === 1 && (
+        <svg {...props}>
+          <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
+        </svg>
+      )}
+      {idx === 2 && (
+        <svg {...props}>
+          <rect x="2" y="3" width="20" height="14" rx="2" />
+          <line x1="8" y1="21" x2="16" y2="21" />
+          <line x1="12" y1="17" x2="12" y2="21" />
+        </svg>
+      )}
+      {idx === 3 && (
+        <svg {...props}>
+          <ellipse cx="12" cy="5" rx="9" ry="3" />
+          <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5" />
+          <path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3" />
+        </svg>
+      )}
+    </span>
+  );
+}
+
+function UmsRingCard({
+  title,
+  countText,
+  percentage,
+  isLow = false,
+  subLabel,
+  colorIndex = 0,
+}) {
+  const safePct = Math.max(0, Math.min(100, Math.round(Number(percentage) || 0)));
+  const radius = 31;
   const circumference = 2 * Math.PI * radius;
   const offset = circumference - (safePct / 100) * circumference;
-  const isLow = safePct < threshold;
 
   return (
-    <div className="masthead-gauge-wrap">
-      <svg width="72" height="72" viewBox="0 0 72 72" aria-hidden="true">
-        <circle
-          cx="36"
-          cy="36"
-          r={radius}
-          fill="none"
-          stroke="var(--border-rule)"
-          strokeWidth="6"
-        />
-        <circle
-          cx="36"
-          cy="36"
-          r={radius}
-          fill="none"
-          stroke={isLow ? "#b91c1c" : "#0f766e"}
-          strokeWidth="6"
-          strokeLinecap="round"
-          strokeDasharray={circumference}
-          strokeDashoffset={offset}
-          transform="rotate(-90 36 36)"
-        />
-        <text
-          x="36"
-          y="40"
-          textAnchor="middle"
-          className="gauge-ring-text"
-        >
-          {Math.round(safePct)}%
-        </text>
-      </svg>
-      <div>
-        <div style={{ fontWeight: 600, fontSize: "0.875rem" }}>
-          Overall attendance
-        </div>
-        <div style={{ fontSize: "0.78rem", color: "var(--ink-muted)" }}>
-          {isLow
-            ? `Below ${threshold}% minimum`
-            : `Meets ${threshold}% requirement`}
-        </div>
+    <article className="ums-ring-card">
+      <UmsPastelIcon index={colorIndex} />
+      <div className="ums-ring-title">{title}</div>
+      <div className="ums-ring-count">{countText}</div>
+      <div className="ums-ring-svg-wrap" aria-label={`${safePct}%`}>
+        <svg viewBox="0 0 78 78" aria-hidden="true">
+          <circle className="ring-track" cx="39" cy="39" r={radius} />
+          <circle
+            className={isLow ? "ring-progress low" : "ring-progress"}
+            cx="39"
+            cy="39"
+            r={radius}
+            strokeDasharray={circumference}
+            strokeDashoffset={offset}
+          />
+        </svg>
+        <span className="ums-ring-pct">{safePct}%</span>
       </div>
-    </div>
+      {subLabel && <div className="ums-ring-sub">{subLabel}</div>}
+    </article>
+  );
+}
+
+function UmsRightRail({
+  notices,
+  onReadNotice,
+  miniHeading,
+  miniItems,
+  miniEmptyText,
+  miniLinkTo,
+  miniLinkLabel,
+}) {
+  return (
+    <aside className="ums-right-rail" aria-label="Announcements and upcoming items">
+      <section>
+        <div className="ums-section-head">
+          <h2>Announcements</h2>
+          <Link
+            to="/notices"
+            onClick={onReadNotice}
+            className="btn btn-small btn-secondary"
+          >
+            View all
+          </Link>
+        </div>
+        {notices.length === 0 ? (
+          <div className="ums-announce-card">
+            <EmptyState
+              title="No announcements yet"
+              description="Campus and department updates posted by faculty or administration appear here."
+              actionLabel="Notices board"
+              actionTo="/notices"
+            />
+          </div>
+        ) : (
+          <div className="ums-announce-card">
+            {notices.slice(0, 4).map((notice) => {
+              const stamp = formatNoticeDate(notice.createdAt);
+              return (
+                <div
+                  key={notice._id}
+                  className="ums-announce-item"
+                  onClick={onReadNotice}
+                >
+                  <p>
+                    <strong>{notice.title}</strong>{" "}
+                    {notice.body}
+                  </p>
+                  <span>
+                    {notice.postedBy?.name || "Academic Office"} · {stamp.month} {stamp.day}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
+      <section>
+        <div className="ums-section-head">
+          <h2>{miniHeading}</h2>
+          {miniLinkTo && (
+            <Link to={miniLinkTo} className="btn btn-small btn-secondary">
+              {miniLinkLabel || "View"}
+            </Link>
+          )}
+        </div>
+        {miniItems.length === 0 ? (
+          <div className="ums-announce-card">
+            <p className="muted-text" style={{ margin: 0, fontSize: "0.84rem" }}>
+              {miniEmptyText}
+            </p>
+          </div>
+        ) : (
+          <div className="ums-mini-list">
+            {miniItems.map((item) => (
+              <Link key={item.key} to={item.to} className="ums-mini-card">
+                <span className="ums-mini-badge">{item.badge}</span>
+                <span className="ums-mini-copy">
+                  <strong>{item.title}</strong>
+                  <span>{item.subtitle}</span>
+                </span>
+              </Link>
+            ))}
+          </div>
+        )}
+      </section>
+    </aside>
   );
 }
 
 const CHART_COLORS = [
-  "#2541b2",
-  "#0d9488",
-  "#d97706",
-  "#1e4e8c",
+  "#7380ec",
+  "#41f1b6",
+  "#ffbb55",
+  "#ff7782",
 ];
 
 function CardArrowIcon() {
@@ -466,203 +593,318 @@ function Dashboard() {
   const today = getTodayDateString();
   const latestNotices = (data?.notices || []).slice(0, 5);
 
-  const pageTitle =
-    user?.role === "admin"
-      ? "Administration Overview"
-      : user?.role === "faculty"
-        ? "Faculty Overview"
-        : "Academic Overview";
+  const firstName =
+    String(data?.student?.name || user?.name || "User")
+      .trim()
+      .split(/\s+/)[0] || "User";
 
-  const studentLine =
-    user?.role === "student" && data?.student
-      ? `${data.student.name} · ${data.student.rollNo} · ${data.student.department} · Semester ${data.student.semester}`
-      : `${user?.name || ""} · ${user?.role || ""}`;
+  // Build right-rail upcoming / action cards based on role
+  let rightMiniHeading = "Upcoming exams";
+  let rightMiniItems = [];
+  let rightMiniEmpty = "No upcoming exams scheduled yet.";
+  let rightMiniLinkTo = "/exams";
+  let rightMiniLinkLabel = "Schedule";
 
-  // Calculate overall attendance percentage across all subjects for the student ring gauge
-  let studentOverallAttendance = null;
-  if (user?.role === "student" && data?.attendance?.summary?.length > 0) {
-    const totals = data.attendance.summary.reduce(
-      (acc, row) => ({
-        present: acc.present + row.presentClasses,
-        total: acc.total + row.totalClasses,
-      }),
-      { present: 0, total: 0 }
-    );
-    studentOverallAttendance =
-      totals.total > 0
-        ? Math.round((totals.present / totals.total) * 1000) / 10
-        : 0;
+  if (!isLoading && data) {
+    if (user?.role === "student") {
+      const deptNorm = String(data.student?.department || "")
+        .trim()
+        .toLowerCase();
+      const semNum = Number(data.student?.semester);
+      const todayMs = new Date(`${today}T00:00:00`).getTime();
+      const dueSoonItems = (data.assignments || [])
+        .filter((a) => {
+          if (!a.dueDate || a.dueDate < today) return false;
+          const dueMs = new Date(`${a.dueDate}T00:00:00`).getTime();
+          return Math.round((dueMs - todayMs) / (1000 * 60 * 60 * 24)) <= 7;
+        })
+        .slice(0, 3)
+        .map((a) => ({
+          key: `assign-${a._id}`,
+          to: "/assignments",
+          badge: a.subject?.code?.slice(0, 4) || "TASK",
+          title: a.title,
+          subtitle: `Due ${a.dueDate} · ${a.mySubmission ? a.mySubmission.status : "Pending"}`,
+        }));
+      const upcomingExamItems = (data.exams || [])
+        .filter(
+          (e) =>
+            e.date >= today &&
+            String(e.subject?.department || "")
+              .trim()
+              .toLowerCase() === deptNorm &&
+            Number(e.subject?.semester) === semNum
+        )
+        .slice(0, 3)
+        .map((e) => ({
+          key: `exam-${e._id}`,
+          to: "/exams",
+          badge: e.subject?.code?.slice(0, 4) || "EXAM",
+          title: `${e.title} · ${e.subject?.name || ""}`,
+          subtitle: `${e.date} at ${e.startTime}`,
+        }));
+
+      rightMiniHeading = "Deadlines & Exams";
+      rightMiniItems = [...dueSoonItems, ...upcomingExamItems].slice(0, 4);
+      rightMiniEmpty =
+        "No assignments due this week or upcoming exams scheduled for your semester.";
+      rightMiniLinkTo = "/assignments";
+      rightMiniLinkLabel = "All";
+    } else {
+      rightMiniItems = (data.exams || [])
+        .filter((e) => e.date >= today)
+        .slice(0, 4)
+        .map((e) => ({
+          key: `exam-${e._id}`,
+          to: "/exams",
+          badge: e.subject?.code?.slice(0, 4) || "EXAM",
+          title: `${e.title} · ${e.subject?.name || ""}`,
+          subtitle: `${e.date} · ${e.startTime} (${e.subject?.department || "Campus"})`,
+        }));
+    }
   }
 
   return (
-    <div>
-      <section className="masthead-banner">
-        <div className="campus-ribbon" aria-hidden="true">
-          <span className="ribbon-indigo" />
-          <span className="ribbon-teal" />
-          <span className="ribbon-amber" />
-          <span className="ribbon-sky" />
-        </div>
-        <div className="masthead-copy">
-          <div className="masthead-term-pill">
-            Academic Year 2026–27 · Examination &amp; Records Office
+    <div className="ums-dashboard-grid">
+      {/* Left sticky profile rail */}
+      <aside className="ums-profile-rail" aria-label="User summary">
+        <div className="ums-profile-head">
+          <div className="ums-avatar" aria-hidden="true">
+            {getInitials(data?.student?.name || user?.name)}
           </div>
-          <h1>{pageTitle}</h1>
-          <p>{studentLine}</p>
+          <div>
+            <h2>Hey, {firstName}</h2>
+            <span className="ums-profile-id">
+              {user?.role === "student" && data?.student?.rollNo
+                ? data.student.rollNo
+                : user?.role === "admin"
+                  ? "System Admin"
+                  : "Faculty Portal"}
+            </span>
+          </div>
         </div>
 
-        {user?.role === "student" && studentOverallAttendance !== null && (
-          <AttendanceRingGauge
-            percentage={studentOverallAttendance}
-            threshold={data.attendance.threshold}
-          />
+        <div className="ums-profile-meta">
+          {user?.role === "student" && (
+            <>
+              <div className="ums-profile-field">
+                <span>Department / Course</span>
+                <strong>{data?.student?.department || "Not assigned"}</strong>
+              </div>
+              <div className="ums-profile-field">
+                <span>Semester</span>
+                <strong>
+                  {data?.student?.semester
+                    ? `Semester ${data.student.semester}`
+                    : "—"}
+                </strong>
+              </div>
+              <div className="ums-profile-field">
+                <span>Contact</span>
+                <strong>{data?.student?.phone || "Not added yet"}</strong>
+              </div>
+            </>
+          )}
+          {user?.role === "faculty" && (
+            <>
+              <div className="ums-profile-field">
+                <span>Role</span>
+                <strong>Faculty Member</strong>
+              </div>
+              <div className="ums-profile-field">
+                <span>Active courses</span>
+                <strong>{data?.subjects?.length ?? "—"} catalog subjects</strong>
+              </div>
+            </>
+          )}
+          {user?.role === "admin" && (
+            <>
+              <div className="ums-profile-field">
+                <span>Role</span>
+                <strong>Administrator</strong>
+              </div>
+              <div className="ums-profile-field">
+                <span>Campus Directory</span>
+                <strong>
+                  {data?.students?.length ?? 0} students ·{" "}
+                  {data?.faculty?.length ?? 0} faculty
+                </strong>
+              </div>
+            </>
+          )}
+          <div className="ums-profile-field">
+            <span>Email</span>
+            <strong>{user?.email || "—"}</strong>
+          </div>
+          <div className="ums-profile-field">
+            <span>Academic Term</span>
+            <strong>2026–27 · Campus360</strong>
+          </div>
+        </div>
+
+        <div className="ums-profile-actions">
+          <Link to="/profile" className="btn btn-small btn-secondary">
+            My profile
+          </Link>
+          {user?.role === "student" ? (
+            <Link to="/tools" className="btn btn-small btn-primary">
+              SGPA &amp; 75% tools
+            </Link>
+          ) : user?.role === "faculty" ? (
+            <Link to="/attendance" className="btn btn-small btn-primary">
+              Mark attendance
+            </Link>
+          ) : (
+            <Link to="/users" className="btn btn-small btn-primary">
+              Manage users
+            </Link>
+          )}
+        </div>
+      </aside>
+
+      {/* Main center workspace */}
+      <div className="ums-center-col">
+        {isLoading && (
+          <div className="alert alert-info">Loading academic records...</div>
         )}
-      </section>
+        {error && <div className="alert alert-error">{error}</div>}
 
-      {isLoading && (
-        <div className="alert alert-info">Loading academic records...</div>
-      )}
-      {error && <div className="alert alert-error">{error}</div>}
+        {!isLoading && data && user?.role === "admin" && (
+          <>
+            <section>
+              <div className="ums-section-head">
+                <h2>Administration Overview</h2>
+                <Link to="/students" className="btn btn-small btn-secondary">
+                  Student records
+                </Link>
+              </div>
+              <div className="ums-cards-row">
+                <UmsRingCard
+                  title="Enrolled Students"
+                  countText={String(data.students.length)}
+                  percentage={Math.min(100, data.students.length * 10 || 10)}
+                  subLabel="Active student records"
+                  colorIndex={0}
+                />
+                <UmsRingCard
+                  title="Faculty Members"
+                  countText={String(data.faculty.length)}
+                  percentage={Math.min(100, data.faculty.length * 15 || 15)}
+                  subLabel="Teaching department staff"
+                  colorIndex={1}
+                />
+                <UmsRingCard
+                  title="Active Subjects"
+                  countText={String(data.subjects.length)}
+                  percentage={Math.min(100, data.subjects.length * 10 || 10)}
+                  subLabel="Offered courses"
+                  colorIndex={2}
+                />
+                <UmsRingCard
+                  title="Upcoming Exams"
+                  countText={String(
+                    data.exams.filter((e) => e.date >= today).length
+                  )}
+                  percentage={Math.min(
+                    100,
+                    data.exams.filter((e) => e.date >= today).length * 20 || 0
+                  )}
+                  subLabel="Scheduled dates"
+                  colorIndex={3}
+                />
+              </div>
+            </section>
 
-      {!isLoading && data && user?.role === "admin" && (
-        <>
-          <div className="transcript-strip" aria-label="Institution summary">
-            <div className="transcript-cell">
-              <div className="transcript-icon tone-sky">
-                <MetricIcon type="students" />
+            <section className="sheet">
+              <div className="sheet-header">
+                <h2>Academic office directory</h2>
               </div>
-              <div className="transcript-copy">
-                <span className="transcript-label">Enrolled students</span>
-                <span className="stat-value" style={{ color: "var(--tone-sky-ink)" }}>
-                  {data.students.length}
-                </span>
+              <div className="module-grid">
+                <Link to="/students" className="module-card card-sky">
+                  <div>
+                    <span className="module-card-title">Students</span>
+                    <span className="module-card-desc">
+                      {data.students.length} enrolled record(s)
+                    </span>
+                  </div>
+                  <span className="module-card-arrow">
+                    <CardArrowIcon />
+                  </span>
+                </Link>
+                <Link to="/faculty" className="module-card card-violet">
+                  <div>
+                    <span className="module-card-title">Faculty</span>
+                    <span className="module-card-desc">
+                      {data.faculty.length} teaching staff
+                    </span>
+                  </div>
+                  <span className="module-card-arrow">
+                    <CardArrowIcon />
+                  </span>
+                </Link>
+                <Link to="/subjects" className="module-card card-teal">
+                  <div>
+                    <span className="module-card-title">Subjects</span>
+                    <span className="module-card-desc">
+                      {data.subjects.length} course(s) offered
+                    </span>
+                  </div>
+                  <span className="module-card-arrow">
+                    <CardArrowIcon />
+                  </span>
+                </Link>
+                <Link to="/exams" className="module-card card-amber">
+                  <div>
+                    <span className="module-card-title">Examinations</span>
+                    <span className="module-card-desc">
+                      {data.exams.filter((e) => e.date >= today).length} upcoming
+                      schedule(s)
+                    </span>
+                  </div>
+                  <span className="module-card-arrow">
+                    <CardArrowIcon />
+                  </span>
+                </Link>
+                <Link to="/attendance" className="module-card">
+                  <div>
+                    <span className="module-card-title">Attendance</span>
+                    <span className="module-card-desc">
+                      Daily sheets &amp; class summaries
+                    </span>
+                  </div>
+                  <span className="module-card-arrow">
+                    <CardArrowIcon />
+                  </span>
+                </Link>
+                <Link to="/users" className="module-card card-rose">
+                  <div>
+                    <span className="module-card-title">User accounts</span>
+                    <span className="module-card-desc">
+                      Admin, faculty &amp; student logins
+                    </span>
+                  </div>
+                  <span className="module-card-arrow">
+                    <CardArrowIcon />
+                  </span>
+                </Link>
               </div>
-            </div>
-            <div className="transcript-cell">
-              <div className="transcript-icon tone-violet">
-                <MetricIcon type="faculty" />
-              </div>
-              <div className="transcript-copy">
-                <span className="transcript-label">Faculty members</span>
-                <span className="stat-value" style={{ color: "var(--tone-violet-ink)" }}>
-                  {data.faculty.length}
-                </span>
-              </div>
-            </div>
-            <div className="transcript-cell">
-              <div className="transcript-icon tone-teal">
-                <MetricIcon type="subjects" />
-              </div>
-              <div className="transcript-copy">
-                <span className="transcript-label">Active subjects</span>
-                <span className="stat-value" style={{ color: "var(--tone-teal-ink)" }}>
-                  {data.subjects.length}
-                </span>
-              </div>
-            </div>
-            <div className="transcript-cell">
-              <div className="transcript-icon tone-amber">
-                <MetricIcon type="exams" />
-              </div>
-              <div className="transcript-copy">
-                <span className="transcript-label">Upcoming exams</span>
-                <span className="stat-value" style={{ color: "var(--tone-amber-ink)" }}>
-                  {data.exams.filter((e) => e.date >= today).length}
-                </span>
-              </div>
-            </div>
-          </div>
+            </section>
 
-          <section className="sheet">
-            <div className="sheet-header">
-              <h2>Academic office directory</h2>
+            <div className="two-col-grid">
+              <SvgColumnChart
+                title="Students by department"
+                items={groupCounts(data.students, (s) => s.department)}
+              />
+              <SvgColumnChart
+                title="Subjects by semester"
+                items={groupCounts(
+                  [...data.subjects].sort((a, b) => a.semester - b.semester),
+                  (s) => `Sem ${s.semester}`
+                )}
+              />
             </div>
-            <div className="module-grid">
-              <Link to="/students" className="module-card card-sky">
-                <div>
-                  <span className="module-card-title">Students</span>
-                  <span className="module-card-desc">
-                    {data.students.length} enrolled record(s)
-                  </span>
-                </div>
-                <span className="module-card-arrow">
-                  <CardArrowIcon />
-                </span>
-              </Link>
-              <Link to="/faculty" className="module-card card-violet">
-                <div>
-                  <span className="module-card-title">Faculty</span>
-                  <span className="module-card-desc">
-                    {data.faculty.length} teaching staff
-                  </span>
-                </div>
-                <span className="module-card-arrow">
-                  <CardArrowIcon />
-                </span>
-              </Link>
-              <Link to="/subjects" className="module-card card-teal">
-                <div>
-                  <span className="module-card-title">Subjects</span>
-                  <span className="module-card-desc">
-                    {data.subjects.length} course(s) offered
-                  </span>
-                </div>
-                <span className="module-card-arrow">
-                  <CardArrowIcon />
-                </span>
-              </Link>
-              <Link to="/exams" className="module-card card-amber">
-                <div>
-                  <span className="module-card-title">Examinations</span>
-                  <span className="module-card-desc">
-                    {data.exams.filter((e) => e.date >= today).length} upcoming
-                    schedule(s)
-                  </span>
-                </div>
-                <span className="module-card-arrow">
-                  <CardArrowIcon />
-                </span>
-              </Link>
-              <Link to="/attendance" className="module-card">
-                <div>
-                  <span className="module-card-title">Attendance</span>
-                  <span className="module-card-desc">
-                    Daily sheets &amp; class summaries
-                  </span>
-                </div>
-                <span className="module-card-arrow">
-                  <CardArrowIcon />
-                </span>
-              </Link>
-              <Link to="/users" className="module-card card-rose">
-                <div>
-                  <span className="module-card-title">User accounts</span>
-                  <span className="module-card-desc">
-                    Admin, faculty &amp; student logins
-                  </span>
-                </div>
-                <span className="module-card-arrow">
-                  <CardArrowIcon />
-                </span>
-              </Link>
-            </div>
-          </section>
-
-          <div className="two-col-grid">
-            <SvgColumnChart
-              title="Students by department"
-              items={groupCounts(data.students, (s) => s.department)}
-            />
-            <SvgColumnChart
-              title="Subjects by semester"
-              items={groupCounts(
-                [...data.subjects].sort((a, b) => a.semester - b.semester),
-                (s) => `Sem ${s.semester}`
-              )}
-            />
-          </div>
-        </>
-      )}
+          </>
+        )}
 
       {!isLoading && data && user?.role === "faculty" && (
         <>
@@ -691,65 +933,9 @@ function Dashboard() {
 
             return (
               <>
-                <section className="sheet sheet-official">
-                  <div className="sheet-header">
-                    <h2>Today&apos;s classes ({todayDay})</h2>
-                    <Link
-                      to="/timetable"
-                      className="btn btn-small btn-secondary"
-                    >
-                      Weekly timetable
-                    </Link>
-                  </div>
-                  {todaysFacultyClasses.length === 0 ? (
-                    <EmptyState
-                      title={`No classes scheduled for ${todayDay}`}
-                      description="Your classes for today appear here once timetable slots for your subjects are added by an administrator."
-                      actionLabel="View weekly timetable"
-                      actionTo="/timetable"
-                    />
-                  ) : (
-                    <div className="table-wrapper">
-                      <table className="ledger-table">
-                        <thead>
-                          <tr>
-                            <th className="col-mono">Time</th>
-                            <th>Subject</th>
-                            <th>Department / Sem</th>
-                            <th>Room</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {todaysFacultyClasses.map((slot) => (
-                            <tr key={slot._id}>
-                              <td className="col-mono">
-                                {slot.startTime}–{slot.endTime}
-                              </td>
-                              <td>
-                                <span className="badge badge-neutral">
-                                  {slot.subject?.code}
-                                </span>{" "}
-                                {slot.subject?.name}
-                              </td>
-                              <td>
-                                {slot.department} · Sem {slot.semester}
-                              </td>
-                              <td>{slot.room}</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  )}
-                </section>
-
-                <section className="sheet sheet-official">
-                  <div className="sheet-header">
-                    <h2>
-                      {assignedSubjects.length > 0
-                        ? `Assigned courses (${assignedSubjects.length})`
-                        : `Course directory (${data.subjects.length})`}
-                    </h2>
+                <section>
+                  <div className="ums-section-head">
+                    <h2>Teaching Overview</h2>
                     <div className="actions-cell">
                       <Link
                         to="/attendance"
@@ -764,6 +950,114 @@ function Dashboard() {
                         Enter marks
                       </Link>
                     </div>
+                  </div>
+                  <div className="ums-cards-row">
+                    <UmsRingCard
+                      title="Assigned Courses"
+                      countText={String(assignedSubjects.length)}
+                      percentage={Math.min(100, assignedSubjects.length * 25 || 0)}
+                      subLabel="Active teaching load"
+                      colorIndex={0}
+                    />
+                    <UmsRingCard
+                      title={`Today (${todayDay})`}
+                      countText={String(todaysFacultyClasses.length)}
+                      percentage={Math.min(
+                        100,
+                        todaysFacultyClasses.length * 25 || 0
+                      )}
+                      subLabel="Classes scheduled today"
+                      colorIndex={1}
+                    />
+                    <UmsRingCard
+                      title="Upcoming Exams"
+                      countText={String(
+                        data.exams.filter((e) => e.date >= today).length
+                      )}
+                      percentage={Math.min(
+                        100,
+                        data.exams.filter((e) => e.date >= today).length * 20 || 0
+                      )}
+                      subLabel="Scheduled assessments"
+                      colorIndex={2}
+                    />
+                    <UmsRingCard
+                      title="Active Notices"
+                      countText={String(data.notices.length)}
+                      percentage={Math.min(100, data.notices.length * 20 || 0)}
+                      subLabel="Campus bulletins"
+                      colorIndex={3}
+                    />
+                  </div>
+                </section>
+
+                <section>
+                  <div className="ums-section-head">
+                    <h2>Today&apos;s Timetable ({todayDay})</h2>
+                    <Link
+                      to="/timetable"
+                      className="btn btn-small btn-secondary"
+                    >
+                      Weekly timetable
+                    </Link>
+                  </div>
+                  <div className="sheet">
+                    {todaysFacultyClasses.length === 0 ? (
+                      <EmptyState
+                        title={`No classes scheduled for ${todayDay}`}
+                        description="Your classes for today appear here once timetable slots for your subjects are added by an administrator."
+                        actionLabel="View weekly timetable"
+                        actionTo="/timetable"
+                      />
+                    ) : (
+                      <div className="table-wrapper">
+                        <table className="ledger-table">
+                          <thead>
+                            <tr>
+                              <th className="col-mono">Time</th>
+                              <th>Room No.</th>
+                              <th>Subject</th>
+                              <th>Department / Sem</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {todaysFacultyClasses.map((slot) => (
+                              <tr key={slot._id}>
+                                <td className="col-mono">
+                                  {slot.startTime}–{slot.endTime}
+                                </td>
+                                <td>{slot.room}</td>
+                                <td>
+                                  <span className="badge badge-neutral">
+                                    {slot.subject?.code}
+                                  </span>{" "}
+                                  {slot.subject?.name}
+                                </td>
+                                <td>
+                                  {slot.department} · Sem {slot.semester}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
+                  </div>
+                </section>
+
+                <section className="sheet">
+                  <div className="sheet-header">
+                    <h2>
+                      {assignedSubjects.length > 0
+                        ? `Assigned courses (${assignedSubjects.length})`
+                        : `Course directory (${data.subjects.length})`}
+                    </h2>
+                    <Link
+                      to="/assignments"
+                      className="btn btn-small btn-secondary"
+                    >
+                      Assignments
+                    </Link>
                   </div>
 
                   {displaySubjects.length === 0 ? (
@@ -871,11 +1165,14 @@ function Dashboard() {
                 const allChecklistDone =
                   profileDone && subjectsDone && noticesDone;
 
+                const attendanceSummary = data.attendance?.summary || [];
+                const threshold = data.attendance?.threshold || 75;
+
                 return (
                   <>
                     {!allChecklistDone && (
                       <section
-                        className="sheet sheet-official"
+                        className="sheet"
                         aria-label="Getting started checklist"
                       >
                         <div className="sheet-header">
@@ -932,7 +1229,9 @@ function Dashboard() {
                               <div>
                                 <strong>Check your subjects</strong>
                                 <div className="muted-text">
-                                  Review the courses offered in {data.student?.department} Semester {data.student?.semester}.
+                                  Review the courses offered in{" "}
+                                  {data.student?.department} Semester{" "}
+                                  {data.student?.semester}.
                                 </div>
                               </div>
                             </div>
@@ -962,7 +1261,8 @@ function Dashboard() {
                               <div>
                                 <strong>Read the latest notice</strong>
                                 <div className="muted-text">
-                                  Stay updated on timetables and department announcements.
+                                  Stay updated on timetables and department
+                                  announcements.
                                 </div>
                               </div>
                             </div>
@@ -978,299 +1278,70 @@ function Dashboard() {
                       </section>
                     )}
 
-                    {data.attendance?.summary?.some((item) => item.isLow) && (
+                    {attendanceSummary.some((item) => item.isLow) && (
                       <div className="alert alert-error">
-                        Attendance below {data.attendance.threshold}% in{" "}
-                        {data.attendance.summary
+                        Attendance below {threshold}% in{" "}
+                        {attendanceSummary
                           .filter((item) => item.isLow)
                           .map(
-                            (item) => `${item.subject.code} (${item.percentage}%)`
+                            (item) =>
+                              `${item.subject.code} (${item.percentage}%)`
                           )
                           .join(", ")}
                         .
                       </div>
                     )}
 
-                    <div
-                      className="transcript-strip"
-                      aria-label="Student transcript summary"
-                    >
-                      <div className="transcript-cell">
-                        <div className="transcript-icon tone-indigo">
-                          <MetricIcon type="grade" />
-                        </div>
-                        <div className="transcript-copy">
-                          <span className="transcript-label">
-                            Overall percentage
-                          </span>
-                          <span className="transcript-value">
-                            {data.marks?.summary?.examsCount > 0
-                              ? `${data.marks.summary.overallPercentage}%`
-                              : "—"}
-                          </span>
-                        </div>
-                      </div>
-                      <div className="transcript-cell">
-                        <div className="transcript-icon tone-violet">
-                          <MetricIcon type="faculty" />
-                        </div>
-                        <div className="transcript-copy">
-                          <span className="transcript-label">SGPA / Grade</span>
-                          <span className="transcript-value">
-                            {data.marks?.summary?.examsCount > 0
-                              ? `${data.marks.summary.sgpa} (${data.marks.summary.grade})`
-                              : "—"}
-                          </span>
-                        </div>
-                      </div>
-                      <div className="transcript-cell">
-                        <div className="transcript-icon tone-amber">
-                          <MetricIcon type="exams" />
-                        </div>
-                        <div className="transcript-copy">
-                          <span className="transcript-label">
-                            Upcoming exams
-                          </span>
-                          <span className="transcript-value">
-                            {upcoming.length}
-                          </span>
-                        </div>
-                      </div>
-                      <div className="transcript-cell">
-                        <div className="transcript-icon tone-teal">
-                          <MetricIcon type="notices" />
-                        </div>
-                        <div className="transcript-copy">
-                          <span className="transcript-label">
-                            Active notices
-                          </span>
-                          <span className="transcript-value">
-                            {data.notices.length}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-
-                    <section className="sheet sheet-official">
-                      <div className="sheet-header">
-                        <h2>
-                          Your subjects this semester ({studentSubjects.length})
-                        </h2>
+                    {/* UMS Attendance Ring Cards Row */}
+                    <section>
+                      <div className="ums-section-head">
+                        <h2>Attendance</h2>
                         <div className="actions-cell">
                           <Link
                             to="/tools"
                             className="btn btn-small btn-secondary"
                           >
-                            Student tools
+                            75% Calculator
                           </Link>
                           <Link
-                            to="/subjects"
-                            onClick={() => markChecklistFlag("subjects")}
+                            to="/attendance"
                             className="btn btn-small btn-secondary"
                           >
-                            Course catalog
+                            Full report
                           </Link>
                         </div>
                       </div>
-
-                      {studentSubjects.length === 0 ? (
-                        <EmptyState
-                          title="No subjects listed for your semester yet"
-                          description={`Courses for ${data.student?.department} Semester ${data.student?.semester} appear here once an administrator adds them to the catalog.`}
-                          actionLabel="Browse all subjects"
-                          actionTo="/subjects"
-                        />
+                      {attendanceSummary.length === 0 ? (
+                        <div className="sheet">
+                          <EmptyState
+                            title="No classes marked yet"
+                            description="No classes marked yet. Attendance ring cards appear here after your teacher marks the first class."
+                            actionLabel="Try 75% calculator"
+                            actionTo="/tools"
+                          />
+                        </div>
                       ) : (
-                        <div className="module-grid">
-                          {studentSubjects.map((s) => (
-                            <div
-                              key={s._id}
-                              className="module-card"
-                              style={{ flexDirection: "column" }}
-                              onClick={() => markChecklistFlag("subjects")}
-                            >
-                              <div
-                                style={{
-                                  width: "100%",
-                                  display: "flex",
-                                  justifyContent: "space-between",
-                                  alignItems: "center",
-                                }}
-                              >
-                                <span className="badge badge-neutral">
-                                  {s.code}
-                                </span>
-                                <span
-                                  style={{
-                                    fontSize: "0.78rem",
-                                    color: "var(--ink-muted)",
-                                  }}
-                                >
-                                  {s.credits} credits
-                                </span>
-                              </div>
-                              <div>
-                                <span className="module-card-title">
-                                  {s.name}
-                                </span>
-                                <span className="module-card-desc">
-                                  {s.faculty?.name ||
-                                    s.facultyName ||
-                                    "Faculty not assigned yet"}
-                                </span>
-                              </div>
-                            </div>
+                        <div className="ums-cards-row">
+                          {attendanceSummary.map((row, idx) => (
+                            <UmsRingCard
+                              key={row.subject._id}
+                              title={row.subject.name}
+                              countText={`${row.presentClasses}/${row.totalClasses}`}
+                              percentage={row.percentage}
+                              isLow={row.isLow}
+                              subLabel={
+                                row.isLow
+                                  ? `Below ${threshold}% minimum`
+                                  : `On track · ${row.subject.code}`
+                              }
+                              colorIndex={idx}
+                            />
                           ))}
                         </div>
                       )}
                     </section>
 
-                    <section className="sheet sheet-official">
-                      <div className="sheet-header">
-                        <h2>Attendance register</h2>
-                        <Link
-                          to="/attendance"
-                          className="btn btn-small btn-secondary"
-                        >
-                          Full report
-                        </Link>
-                      </div>
-                      {!data.attendance ||
-                      data.attendance.summary.length === 0 ? (
-                        <EmptyState
-                          title="No classes marked yet"
-                          description="No classes marked yet. Attendance appears here after your teacher marks the first class."
-                          actionLabel="Try 75% calculator"
-                          actionTo="/tools"
-                        />
-                      ) : (
-                        <div className="table-wrapper">
-                          <table className="ledger-table">
-                            <thead>
-                              <tr>
-                                <th>Code</th>
-                                <th>Subject</th>
-                                <th className="col-num">Attended</th>
-                                <th className="col-num">Rate</th>
-                                <th>Status</th>
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {data.attendance.summary.map((row) => (
-                                <tr
-                                  key={row.subject._id}
-                                  className={
-                                    row.isLow ? "row-low-attendance" : ""
-                                  }
-                                >
-                                  <td className="col-mono">
-                                    <span className="badge badge-neutral">
-                                      {row.subject.code}
-                                    </span>
-                                  </td>
-                                  <td>{row.subject.name}</td>
-                                  <td className="col-num">
-                                    {row.presentClasses} / {row.totalClasses}
-                                  </td>
-                                  <td className="col-num">{row.percentage}%</td>
-                                  <td>
-                                    <span
-                                      className={
-                                        row.isLow
-                                          ? "badge badge-danger"
-                                          : "badge badge-success"
-                                      }
-                                    >
-                                      {row.isLow
-                                        ? `Below ${data.attendance.threshold}%`
-                                        : "Good"}
-                                    </span>
-                                  </td>
-                                </tr>
-                              ))}
-                            </tbody>
-                          </table>
-                        </div>
-                      )}
-                    </section>
-
-                    <div className="two-col-grid">
-                      <BarChartSheet
-                        title="Attendance by subject (%)"
-                        fixedMax={100}
-                        emptyTitle="No classes marked yet"
-                        emptyDescription="No classes marked yet. Subject attendance bars appear after your teacher marks the first class."
-                        emptyActionLabel="Attendance calculator"
-                        emptyActionTo="/tools"
-                        items={(data.attendance?.summary || []).map((row) => ({
-                          label: `${row.subject.code} — ${row.subject.name}`,
-                          value: row.percentage,
-                          displayValue: `${row.percentage}%`,
-                          colorClass: row.isLow
-                            ? "chart-danger"
-                            : "chart-success",
-                        }))}
-                      />
-                      <BarChartSheet
-                        title="Exam performance (%)"
-                        fixedMax={100}
-                        emptyTitle="No exam marks published yet"
-                        emptyDescription="Your exam percentages, grades, and SGPA appear here once your faculty enters marks."
-                        emptyActionLabel="Estimate SGPA"
-                        emptyActionTo="/tools"
-                        items={(data.marks?.results || []).map((res) => ({
-                          label: `${res.exam?.title} (${res.exam?.subject?.code || ""})`,
-                          value: res.percentage,
-                          displayValue: `${res.percentage}% (${res.grade})`,
-                          colorClass: res.passed ? "" : "chart-danger",
-                        }))}
-                      />
-                    </div>
-
-                    <section className="sheet">
-                      <div className="sheet-header">
-                        <h2>Upcoming exams</h2>
-                        <Link
-                          to="/exams"
-                          className="btn btn-small btn-secondary"
-                        >
-                          Exam timetable
-                        </Link>
-                      </div>
-                      {upcoming.length === 0 ? (
-                        <EmptyState
-                          title="No upcoming exams scheduled"
-                          description={`Exam dates for ${data.student?.department} Semester ${data.student?.semester} appear here once scheduled by the examination office.`}
-                          actionLabel="View exam timetable"
-                          actionTo="/exams"
-                        />
-                      ) : (
-                        <div className="table-wrapper">
-                          <table className="ledger-table">
-                            <thead>
-                              <tr>
-                                <th>Exam</th>
-                                <th>Subject</th>
-                                <th className="col-mono">Date</th>
-                                <th className="col-mono">Time</th>
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {upcoming.map((ex) => (
-                                <tr key={ex._id}>
-                                  <td>{ex.title}</td>
-                                  <td>
-                                    {ex.subject.code} — {ex.subject.name}
-                                  </td>
-                                  <td className="col-mono">{ex.date}</td>
-                                  <td className="col-mono">{ex.startTime}</td>
-                                </tr>
-                              ))}
-                            </tbody>
-                          </table>
-                        </div>
-                      )}
-                    </section>
+                    {/* Today's Timetable moved directly under Attendance matching UMS flow */}
 
                     {(() => {
                       const todayDay = getTodayShortDay();
@@ -1297,9 +1368,9 @@ function Dashboard() {
 
                       return (
                         <>
-                          <section className="sheet">
-                            <div className="sheet-header">
-                              <h2>Today&apos;s classes ({todayDay})</h2>
+                          <section>
+                            <div className="ums-section-head">
+                              <h2>Today&apos;s Timetable ({todayDay})</h2>
                               <Link
                                 to="/timetable"
                                 className="btn btn-small btn-secondary"
@@ -1307,44 +1378,173 @@ function Dashboard() {
                                 Weekly timetable
                               </Link>
                             </div>
-                            {todaysClasses.length === 0 ? (
+                            <div className="sheet">
+                              {todaysClasses.length === 0 ? (
+                                <EmptyState
+                                  title={`No classes scheduled for ${todayDay}`}
+                                  description="Your scheduled lectures and labs for today appear here once added by an administrator."
+                                  actionLabel="View weekly timetable"
+                                  actionTo="/timetable"
+                                />
+                              ) : (
+                                <div className="table-wrapper">
+                                  <table className="ledger-table">
+                                    <thead>
+                                      <tr>
+                                        <th className="col-mono">Time</th>
+                                        <th>Room No.</th>
+                                        <th>Subject</th>
+                                        <th>Faculty</th>
+                                      </tr>
+                                    </thead>
+                                    <tbody>
+                                      {todaysClasses.map((slot) => (
+                                        <tr key={slot._id}>
+                                          <td className="col-mono">
+                                            {slot.startTime}–{slot.endTime}
+                                          </td>
+                                          <td>{slot.room}</td>
+                                          <td>
+                                            <span className="badge badge-neutral">
+                                              {slot.subject?.code}
+                                            </span>{" "}
+                                            {slot.subject?.name}
+                                          </td>
+                                          <td>
+                                            {slot.subject?.facultyName || "Lecture"}
+                                          </td>
+                                        </tr>
+                                      ))}
+                                    </tbody>
+                                  </table>
+                                </div>
+                              )}
+                            </div>
+                          </section>
+
+                          <div
+                            className="transcript-strip"
+                            aria-label="Student transcript summary"
+                          >
+                            <div className="transcript-cell">
+                              <div className="transcript-icon tone-indigo">
+                                <MetricIcon type="grade" />
+                              </div>
+                              <div className="transcript-copy">
+                                <span className="transcript-label">
+                                  Overall percentage
+                                </span>
+                                <span className="transcript-value">
+                                  {data.marks?.summary?.examsCount > 0
+                                    ? `${data.marks.summary.overallPercentage}%`
+                                    : "—"}
+                                </span>
+                              </div>
+                            </div>
+                            <div className="transcript-cell">
+                              <div className="transcript-icon tone-violet">
+                                <MetricIcon type="faculty" />
+                              </div>
+                              <div className="transcript-copy">
+                                <span className="transcript-label">
+                                  SGPA / Grade
+                                </span>
+                                <span className="transcript-value">
+                                  {data.marks?.summary?.examsCount > 0
+                                    ? `${data.marks.summary.sgpa} (${data.marks.summary.grade})`
+                                    : "—"}
+                                </span>
+                              </div>
+                            </div>
+                            <div className="transcript-cell">
+                              <div className="transcript-icon tone-amber">
+                                <MetricIcon type="exams" />
+                              </div>
+                              <div className="transcript-copy">
+                                <span className="transcript-label">
+                                  Upcoming exams
+                                </span>
+                                <span className="transcript-value">
+                                  {upcoming.length}
+                                </span>
+                              </div>
+                            </div>
+                            <div className="transcript-cell">
+                              <div className="transcript-icon tone-teal">
+                                <MetricIcon type="notices" />
+                              </div>
+                              <div className="transcript-copy">
+                                <span className="transcript-label">
+                                  Due this week
+                                </span>
+                                <span className="transcript-value">
+                                  {dueSoon.length}
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+
+                          <section className="sheet">
+                            <div className="sheet-header">
+                              <h2>
+                                Your subjects this semester ({studentSubjects.length})
+                              </h2>
+                              <Link
+                                to="/subjects"
+                                onClick={() => markChecklistFlag("subjects")}
+                                className="btn btn-small btn-secondary"
+                              >
+                                Course catalog
+                              </Link>
+                            </div>
+                            {studentSubjects.length === 0 ? (
                               <EmptyState
-                                title={`No classes scheduled for ${todayDay}`}
-                                description="Your scheduled lectures and labs for today appear here once added by an administrator."
-                                actionLabel="View weekly timetable"
-                                actionTo="/timetable"
+                                title="No subjects listed for your semester yet"
+                                description={`Courses for ${data.student?.department} Semester ${data.student?.semester} appear here once an administrator adds them to the catalog.`}
+                                actionLabel="Browse all subjects"
+                                actionTo="/subjects"
                               />
                             ) : (
-                              <div className="table-wrapper">
-                                <table className="ledger-table">
-                                  <thead>
-                                    <tr>
-                                      <th className="col-mono">Time</th>
-                                      <th>Subject</th>
-                                      <th>Faculty</th>
-                                      <th>Room</th>
-                                    </tr>
-                                  </thead>
-                                  <tbody>
-                                    {todaysClasses.map((slot) => (
-                                      <tr key={slot._id}>
-                                        <td className="col-mono">
-                                          {slot.startTime}–{slot.endTime}
-                                        </td>
-                                        <td>
-                                          <span className="badge badge-neutral">
-                                            {slot.subject?.code}
-                                          </span>{" "}
-                                          {slot.subject?.name}
-                                        </td>
-                                        <td>
-                                          {slot.subject?.facultyName || "—"}
-                                        </td>
-                                        <td>{slot.room}</td>
-                                      </tr>
-                                    ))}
-                                  </tbody>
-                                </table>
+                              <div className="module-grid">
+                                {studentSubjects.map((s) => (
+                                  <div
+                                    key={s._id}
+                                    className="module-card"
+                                    style={{ flexDirection: "column" }}
+                                    onClick={() => markChecklistFlag("subjects")}
+                                  >
+                                    <div
+                                      style={{
+                                        width: "100%",
+                                        display: "flex",
+                                        justifyContent: "space-between",
+                                        alignItems: "center",
+                                      }}
+                                    >
+                                      <span className="badge badge-neutral">
+                                        {s.code}
+                                      </span>
+                                      <span
+                                        style={{
+                                          fontSize: "0.78rem",
+                                          color: "var(--ink-muted)",
+                                        }}
+                                      >
+                                        {s.credits} credits
+                                      </span>
+                                    </div>
+                                    <div>
+                                      <span className="module-card-title">
+                                        {s.name}
+                                      </span>
+                                      <span className="module-card-desc">
+                                        {s.faculty?.name ||
+                                          s.facultyName ||
+                                          "Faculty not assigned yet"}
+                                      </span>
+                                    </div>
+                                  </div>
+                                ))}
                               </div>
                             )}
                           </section>
@@ -1413,6 +1613,39 @@ function Dashboard() {
                               </div>
                             )}
                           </section>
+
+                          <div className="two-col-grid">
+                            <BarChartSheet
+                              title="Attendance by subject (%)"
+                              fixedMax={100}
+                              emptyTitle="No classes marked yet"
+                              emptyDescription="No classes marked yet. Subject attendance bars appear after your teacher marks the first class."
+                              emptyActionLabel="Attendance calculator"
+                              emptyActionTo="/tools"
+                              items={attendanceSummary.map((row) => ({
+                                label: `${row.subject.code} — ${row.subject.name}`,
+                                value: row.percentage,
+                                displayValue: `${row.percentage}%`,
+                                colorClass: row.isLow
+                                  ? "chart-danger"
+                                  : "chart-success",
+                              }))}
+                            />
+                            <BarChartSheet
+                              title="Exam performance (%)"
+                              fixedMax={100}
+                              emptyTitle="No exam marks published yet"
+                              emptyDescription="Your exam percentages, grades, and SGPA appear here once your faculty enters marks."
+                              emptyActionLabel="Estimate SGPA"
+                              emptyActionTo="/tools"
+                              items={(data.marks?.results || []).map((res) => ({
+                                label: `${res.exam?.title} (${res.exam?.subject?.code || ""})`,
+                                value: res.percentage,
+                                displayValue: `${res.percentage}% (${res.grade})`,
+                                colorClass: res.passed ? "" : "chart-danger",
+                              }))}
+                            />
+                          </div>
                         </>
                       );
                     })()}
@@ -1423,61 +1656,19 @@ function Dashboard() {
           )}
         </>
       )}
+      </div>
 
+      {/* Right announcements & upcoming schedule rail */}
       {!isLoading && data && (
-        <section className="sheet">
-          <div className="sheet-header">
-            <h2>Latest notices</h2>
-            <Link
-              to="/notices"
-              onClick={() => markChecklistFlag("notices")}
-              className="btn btn-small btn-secondary"
-            >
-              View all
-            </Link>
-          </div>
-          {latestNotices.length === 0 ? (
-            <EmptyState
-              title="No notices published yet"
-              description="Campus-wide and department announcements posted by faculty or the academic office appear here."
-              actionLabel="Open notices board"
-              actionTo="/notices"
-            />
-          ) : (
-            <div className="notices-list">
-              {latestNotices.map((notice) => {
-                const stamp = formatNoticeDate(notice.createdAt);
-                const audType = notice.audience?.type || "all";
-                return (
-                  <article
-                    key={notice._id}
-                    className="notice-item"
-                    onClick={() => markChecklistFlag("notices")}
-                  >
-                    <div
-                      className={`notice-date-stub stub-${audType}`}
-                      aria-hidden="true"
-                    >
-                      <span className="notice-date-month">{stamp.month}</span>
-                      <span className="notice-date-day">{stamp.day}</span>
-                    </div>
-                    <div className="notice-content">
-                      <div className="notice-top">
-                        <h3 className="notice-title">{notice.title}</h3>
-                        <span className="notice-meta">
-                          {notice.postedBy?.name || "Academic Office"}
-                        </span>
-                      </div>
-                      <p className="notice-body" style={{ marginBottom: 0 }}>
-                        {notice.body}
-                      </p>
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
-          )}
-        </section>
+        <UmsRightRail
+          notices={latestNotices}
+          onReadNotice={() => markChecklistFlag("notices")}
+          miniHeading={rightMiniHeading}
+          miniItems={rightMiniItems}
+          miniEmptyText={rightMiniEmpty}
+          miniLinkTo={rightMiniLinkTo}
+          miniLinkLabel={rightMiniLinkLabel}
+        />
       )}
     </div>
   );
