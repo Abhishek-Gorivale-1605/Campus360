@@ -1,0 +1,118 @@
+@import url("https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&display=swap");
+
+/* Campus360 theme layer. Loaded AFTER index.css, so it only overrides tokens and a few components. */
+
+/* 1. Tokens. Each role gets its own accent (--role). */
+:root {
+  --role: #3346d9; /* admin: ultramarine */
+  --ink-deep: #101a33;
+  --font-serif: "Bricolage Grotesque", "Figtree", system-ui, sans-serif;
+  --font-sans: "Figtree", system-ui, -apple-system, sans-serif;
+  --bg-paper: #f3f5fb;
+  --border-rule: #e1e6f2;
+  --table-head: #edf0f8;
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --shadow-sheet: 0 1px 2px rgba(16, 26, 51, 0.05),
+    0 8px 24px -12px rgba(16, 26, 51, 0.18);
+}
+.app-shell[data-role="faculty"] { --role: #087f78; } /* faculty: teal */
+.app-shell[data-role="student"] { --role: #c2570c; } /* student: tangerine */
+
+/* Derived tokens must be declared on the same element that owns --role */
+:root,
+.app-shell {
+  --accent-cobalt: var(--role);
+  --accent-cobalt-bright: var(--role);
+  --accent-cobalt-dark: var(--ink-deep);
+  --accent-tint: color-mix(in srgb, var(--role) 9%, #fff);
+  --row-hover: color-mix(in srgb, var(--role) 5%, #fff);
+  --focus-ring: 0 0 0 2px #fff, 0 0 0 4px var(--role);
+}
+
+/* 2. Type */
+h1, h2, h3, .page-header h1, .stat-value, .gauge-ring-text {
+  font-family: var(--font-serif);
+  letter-spacing: -0.015em;
+}
+.page-header h1 { font-size: 1.75rem; font-weight: 700; }
+td, .stat-value { font-variant-numeric: tabular-nums; }
+
+/* 3. Shell */
+.sidebar { background: var(--ink-deep); }
+.brand-crest {
+  background: var(--role);
+  border: 0;
+  border-radius: 12px;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.12);
+}
+.nav-link { border-radius: 10px; }
+.nav-link.active { background: var(--role); box-shadow: none; }
+.role-chip {
+  background: var(--role);
+  color: #fff;
+  border-radius: 999px;
+  padding: 0.1rem 0.65rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+/* 4. Cards. The welcome banner becomes a "pass" with a lanyard slot. */
+.sheet, .card, .login-portal { border-radius: var(--radius-md); }
+.sheet-official { border-top: 1px solid var(--border-rule); }
+.masthead-banner {
+  border: 1px solid var(--border-rule);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--role) 6%, #fff);
+}
+.masthead-banner::before {
+  content: "";
+  position: absolute;
+  top: 12px;
+  right: 22px;
+  width: 46px;
+  height: 9px;
+  border-radius: 999px;
+  background: var(--bg-paper);
+  box-shadow: inset 0 1px 2px rgba(16, 26, 51, 0.28);
+}
+.module-card {
+  border: 1px solid var(--border-rule);
+  border-radius: var(--radius-md);
+  transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s;
+}
+.module-card:hover {
+  transform: translateY(-3px);
+  background: #fff;
+  border-color: var(--role);
+  box-shadow: 0 12px 28px -14px color-mix(in srgb, var(--role) 60%, transparent);
+}
+
+/* 5. Controls and data */
+.btn { border-radius: 10px; font-weight: 600; transition: transform 0.08s, background-color 0.15s; }
+.btn:active:not(:disabled) { transform: translateY(1px); }
+.btn-primary { background: var(--role); }
+.btn-primary:hover:not(:disabled) { background: color-mix(in srgb, var(--role) 85%, #000); }
+:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.table-wrapper { border: 1px solid var(--border-rule); border-radius: var(--radius-md); background: #fff; }
+.ledger-table th, .student-table th {
+  background: var(--table-head);
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.badge { border-radius: 999px; }
+.notice-date-stub {
+  border: 1px dashed var(--role);
+  background: var(--accent-tint);
+  color: var(--role);
+  border-radius: 12px;
+}
+.login-aside { background: var(--ink-deep); border-top: 0; }
+
+/* 6. One calm load animation for the page content */
+@keyframes page-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.page-container { animation: page-in 0.22s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

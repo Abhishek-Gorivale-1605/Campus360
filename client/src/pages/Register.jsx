@@ -324,6 +324,8 @@ function Register() {
 
         <p className="auth-switch-copy">
           Already have an account? <Link to="/login">Sign in</Link>
+          {" · "}
+          <Link to="/">Back to home</Link>
         </p>
       </div>
     </section>

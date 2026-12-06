@@ -2,6 +2,7 @@ import { BrowserRouter, Route, Routes, useLocation } from "react-router-dom";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import Navbar from "./components/Navbar";
 import ProtectedRoute from "./components/ProtectedRoute";
+import Landing from "./Landing";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import Dashboard from "./pages/Dashboard";
@@ -40,8 +41,12 @@ function AppShell() {
   const location = useLocation();
   const currentLabel = PAGE_LABELS[location.pathname] || "Campus360";
 
+  if (!isAuthenticated && location.pathname === "/") {
+    return <Landing />;
+  }
+
   return (
-    <div className={isAuthenticated ? "app-shell" : ""}>
+    <div className={isAuthenticated ? "app-shell" : ""} data-role={user?.role}>
       <Navbar />
       <div className={isAuthenticated ? "workspace-area" : ""}>
         {isAuthenticated && (

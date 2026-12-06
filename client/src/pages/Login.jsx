@@ -214,6 +214,8 @@ function Login() {
 
         <p className="auth-switch-copy">
           New student? <Link to="/register">Create a student account</Link>
+          {" · "}
+          <Link to="/">Back to home</Link>
         </p>
       </div>
     </section>
