@@ -30,18 +30,6 @@ const protect = async (req, res, next) => {
         .json({ message: "Not authorized, user no longer exists" });
     }
 
-    const status = user.status || "approved";
-    if (status === "pending") {
-      return res
-        .status(403)
-        .json({ message: "Your registration is pending approval" });
-    }
-    if (status === "rejected") {
-      return res
-        .status(403)
-        .json({ message: "Your registration was rejected" });
-    }
-
     req.user = user;
     return next();
   } catch {

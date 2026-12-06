@@ -29,32 +29,6 @@ const userSchema = new mongoose.Schema(
       },
       required: [true, "Role is required"],
     },
-    status: {
-      type: String,
-      enum: {
-        values: ["pending", "approved", "rejected"],
-        message: "Status must be pending, approved, or rejected",
-      },
-      default: "approved",
-    },
-    // Stores student details while a self-registration awaits admin approval
-    registration: {
-      rollNo: {
-        type: String,
-        trim: true,
-      },
-      department: {
-        type: String,
-        trim: true,
-      },
-      semester: {
-        type: Number,
-      },
-      phone: {
-        type: String,
-        trim: true,
-      },
-    },
     // Links a student or faculty user account to their profile document
     profile: {
       type: mongoose.Schema.Types.ObjectId,

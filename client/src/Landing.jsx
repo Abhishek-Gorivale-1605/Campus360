@@ -41,7 +41,7 @@ const PASS_MODES = {
     ringLabel: "Approvals cleared",
     metricLabel: "Active exams",
     metricValue: "6",
-    chip: "Registration queue live",
+    chip: "Portal credentials active",
     nextLabel: "Latest desk action",
     nextValue: "Semester 5 timetable published",
   },
@@ -54,7 +54,7 @@ const ROLES = [
     tag: "For admins",
     points: [
       "Manage students, faculty, departments and subjects",
-      "Review and approve student registration requests",
+      "Provision faculty, student, and admin portal logins",
       "Schedule exams and publish targeted notices",
     ],
   },
@@ -122,7 +122,7 @@ function Landing() {
                 Sign in to portal
               </Link>
               <Link className="lp-btn lp-btn-line" to="/register">
-                Request access
+                Create student account
               </Link>
             </div>
           </div>
@@ -268,30 +268,30 @@ function Landing() {
 
         <section className="lp-section" id="access">
           <div className="lp-wrap">
-            <h2>Getting access takes three steps</h2>
+            <h2>Getting started takes three steps</h2>
             <ol className="lp-steps">
               <li>
                 <b>1</b>
-                <h3>Submit your details</h3>
+                <h3>Enter your details</h3>
                 <p>
-                  Request access with your roll number, department, semester,
-                  and institutional email.
+                  Register with your name, roll number, department, semester,
+                  phone, and email.
                 </p>
               </li>
               <li>
                 <b>2</b>
-                <h3>Admin review</h3>
+                <h3>Instant student profile</h3>
                 <p>
-                  The examination office verifies your roll number and approves
-                  your portal account.
+                  Your Campus360 student record is created or linked automatically
+                  with immediate login access.
                 </p>
               </li>
               <li>
                 <b>3</b>
-                <h3>Sign in</h3>
+                <h3>Open your dashboard</h3>
                 <p>
-                  Open your Student Pass to track attendance, upcoming exams,
-                  grades, and notices.
+                  Track subject-wise attendance, exam dates, report cards, and
+                  notices right away.
                 </p>
               </li>
             </ol>
@@ -304,7 +304,7 @@ function Landing() {
           <span>Campus360 · Academic and Examination Management Portal</span>
           <div className="lp-foot-links">
             <Link to="/login">Sign in</Link>
-            <Link to="/register">Request access</Link>
+            <Link to="/register">Create student account</Link>
           </div>
         </div>
       </footer>

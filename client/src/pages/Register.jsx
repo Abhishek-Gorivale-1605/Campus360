@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, Navigate } from "react-router-dom";
+import { Link, Navigate, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 
 const INITIAL_FORM = {
@@ -14,12 +14,12 @@ const INITIAL_FORM = {
 
 function Register() {
   const { registerStudent, isAuthenticated } = useAuth();
+  const navigate = useNavigate();
 
   const [formData, setFormData] = useState(INITIAL_FORM);
   const [errors, setErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [apiError, setApiError] = useState("");
-  const [successMessage, setSuccessMessage] = useState("");
 
   if (isAuthenticated) {
     return <Navigate to="/" replace />;
@@ -79,10 +79,9 @@ function Register() {
 
     setIsSubmitting(true);
     setApiError("");
-    setSuccessMessage("");
 
     try {
-      const result = await registerStudent({
+      await registerStudent({
         name: formData.name.trim(),
         rollNo: formData.rollNo.trim(),
         email: formData.email.trim(),
@@ -91,12 +90,7 @@ function Register() {
         phone: formData.phone.trim(),
         password: formData.password,
       });
-      setFormData(INITIAL_FORM);
-      setErrors({});
-      setSuccessMessage(
-        result?.message ||
-          "Registration submitted. Please wait for admin approval before signing in."
-      );
+      navigate("/", { replace: true });
     } catch (err) {
       setApiError(
         err?.response?.data?.message ||
@@ -184,14 +178,9 @@ function Register() {
         </p>
 
         {isSubmitting && (
-          <div className="alert alert-info">Submitting registration...</div>
+          <div className="alert alert-info">Creating student account...</div>
         )}
         {apiError && <div className="alert alert-error">{apiError}</div>}
-        {successMessage && (
-          <div className="alert alert-success">
-            {successMessage} <Link to="/login">Go to sign in</Link>
-          </div>
-        )}
 
         <form onSubmit={handleSubmit} noValidate>
           <div className="form-grid register-grid">

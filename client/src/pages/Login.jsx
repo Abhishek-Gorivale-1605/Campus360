@@ -11,7 +11,6 @@ function Login() {
   const [errors, setErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [apiError, setApiError] = useState("");
-  const [authStatus, setAuthStatus] = useState("");
 
   if (isAuthenticated) {
     return <Navigate to="/" replace />;
@@ -38,23 +37,16 @@ function Login() {
 
     setIsSubmitting(true);
     setApiError("");
-    setAuthStatus("");
 
     try {
       await login(email.trim(), password);
       navigate("/", { replace: true });
     } catch (err) {
-      const msg =
+      setApiError(
         err?.response?.data?.message ||
-        err?.message ||
-        "Sign-in failed. Check your email and password.";
-      const lower = msg.toLowerCase();
-      if (lower.includes("pending")) {
-        setAuthStatus("pending");
-      } else if (lower.includes("rejected")) {
-        setAuthStatus("rejected");
-      }
-      setApiError(msg);
+          err?.message ||
+          "Sign-in failed. Check your email and password."
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -145,20 +137,7 @@ function Login() {
         </p>
 
         {isSubmitting && <div className="alert alert-info">Signing in...</div>}
-        {apiError && (
-          <div
-            className={
-              authStatus === "pending"
-                ? "alert alert-warning"
-                : "alert alert-error"
-            }
-            role="alert"
-          >
-            {authStatus === "pending" && <strong>Pending approval: </strong>}
-            {authStatus === "rejected" && <strong>Access denied: </strong>}
-            {apiError}
-          </div>
-        )}
+        {apiError && <div className="alert alert-error">{apiError}</div>}
 
         <form onSubmit={handleSubmit} noValidate>
           <div className="form-group">
