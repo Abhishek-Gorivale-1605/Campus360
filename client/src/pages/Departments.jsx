@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import api from "../api/axios";
+import EmptyState from "../components/EmptyState";
 import { useAuth } from "../context/AuthContext";
 
 function getErrorMessage(err, fallback) {
@@ -297,9 +298,31 @@ function Departments() {
         </div>
 
         {filtered.length === 0 ? (
-          <p className="empty-state">
-            No departments match your search, or none have been added yet.
-          </p>
+          search.trim() ? (
+            <EmptyState
+              title="No departments match your search"
+              description="Clear the search input to view all academic departments."
+              actionLabel="Clear search"
+              onAction={() => setSearch("")}
+            />
+          ) : (
+            <EmptyState
+              title="No departments added yet"
+              description="Academic departments and codes appear here once created by an administrator."
+              actionLabel={isAdmin ? "+ Add department" : undefined}
+              onAction={
+                isAdmin
+                  ? () => {
+                      setEditingDepartment(null);
+                      setFormData(EMPTY_FORM);
+                      setErrors({});
+                      setShowForm(true);
+                      setError("");
+                    }
+                  : undefined
+              }
+            />
+          )
         ) : (
           <div className="table-wrapper">
             <table className="ledger-table">

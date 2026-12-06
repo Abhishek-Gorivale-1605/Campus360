@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import api from "../api/axios";
+import EmptyState from "../components/EmptyState";
 import { useAuth } from "../context/AuthContext";
 import { downloadCsv } from "../utils/csvExport";
 
@@ -342,10 +343,12 @@ function Attendance() {
 
       {isStudent && !user?.profile && (
         <section className="sheet">
-          <p className="empty-state">
-            Your login account is not linked to a student profile yet. Ask an
-            administrator to link your account on the Users page.
-          </p>
+          <EmptyState
+            title="Student profile not linked"
+            description="Your login account is not linked to a student profile yet. Ask an administrator to link your account on the Users page."
+            actionLabel="Open my profile"
+            actionTo="/profile"
+          />
         </section>
       )}
 
@@ -465,11 +468,21 @@ function Attendance() {
           )}
 
           {matchingStudents.length === 0 ? (
-            <p className="empty-state">
-              {subjects.length === 0
-                ? "Add a subject on the Subjects page before marking attendance."
-                : "No students are enrolled in this subject's department and semester."}
-            </p>
+            subjects.length === 0 ? (
+              <EmptyState
+                title="No subjects available to mark"
+                description="Daily attendance sheets appear once subjects are created and assigned by an administrator."
+                actionLabel="View subjects"
+                actionTo="/subjects"
+              />
+            ) : (
+              <EmptyState
+                title="No students in this class"
+                description={`No students are enrolled in ${selectedSubject?.department || "this department"} Semester ${selectedSubject?.semester || ""} yet. An administrator can add students on the Students page.`}
+                actionLabel="View students"
+                actionTo="/students"
+              />
+            )
           ) : (
             <>
               <div className="table-wrapper">
@@ -621,9 +634,12 @@ function Attendance() {
           </div>
 
           {!classSummary || classSummary.students.length === 0 ? (
-            <p className="empty-state">
-              No attendance sessions have been recorded for this subject yet.
-            </p>
+            <EmptyState
+              title="No attendance sessions recorded yet"
+              description="Class percentages appear here once a teacher records and saves the first attendance sheet for this subject."
+              actionLabel="Mark first session"
+              onAction={() => setActiveTab("mark")}
+            />
           ) : (
             <>
               <p className="muted-text">
@@ -742,9 +758,12 @@ function Attendance() {
           </div>
 
           {!studentSummary || studentSummary.summary.length === 0 ? (
-            <p className="empty-state">
-              No attendance records were found for this student.
-            </p>
+            <EmptyState
+              title="No classes marked yet"
+              description="No classes marked yet. Attendance appears here after your teacher marks the first class."
+              actionLabel={isStudent ? "Open 75% calculator" : undefined}
+              actionTo={isStudent ? "/tools" : undefined}
+            />
           ) : (
             <>
               <p className="muted-text">

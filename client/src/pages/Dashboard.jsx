@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import api from "../api/axios";
+import EmptyState from "../components/EmptyState";
 import { useAuth } from "../context/AuthContext";
 
 function getTodayDateString() {
@@ -130,7 +131,10 @@ function SvgColumnChart({ title, items }) {
         <h2>{title}</h2>
       </div>
       {items.length === 0 ? (
-        <p className="empty-state">No records available yet.</p>
+        <EmptyState
+          title="No summary data yet"
+          description="Department and semester distribution charts appear here once records are added by an administrator."
+        />
       ) : (
         <div className="svg-chart-wrap">
           <svg
@@ -215,7 +219,15 @@ function SvgColumnChart({ title, items }) {
   );
 }
 
-function BarChartSheet({ title, items, fixedMax }) {
+function BarChartSheet({
+  title,
+  items,
+  fixedMax,
+  emptyTitle,
+  emptyDescription,
+  emptyActionLabel,
+  emptyActionTo,
+}) {
   const maxVal =
     fixedMax || Math.max(1, ...items.map((item) => item.value || 0));
 
@@ -225,7 +237,15 @@ function BarChartSheet({ title, items, fixedMax }) {
         <h2>{title}</h2>
       </div>
       {items.length === 0 ? (
-        <p className="empty-state">No records available yet.</p>
+        <EmptyState
+          title={emptyTitle || "No chart data yet"}
+          description={
+            emptyDescription ||
+            "Visual breakdowns appear here once records are entered."
+          }
+          actionLabel={emptyActionLabel}
+          actionTo={emptyActionTo}
+        />
       ) : (
         <div className="chart-list">
           {items.map((item) => {
@@ -322,6 +342,20 @@ function Dashboard() {
   const [data, setData] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
+  const [checklistFlags, setChecklistFlags] = useState(() => ({
+    subjects: Boolean(
+      user?._id && localStorage.getItem(`campus360_chk_subjects_${user._id}`) === "1"
+    ),
+    notices: Boolean(
+      user?._id && localStorage.getItem(`campus360_chk_notices_${user._id}`) === "1"
+    ),
+  }));
+
+  function markChecklistFlag(key) {
+    if (!user?._id) return;
+    localStorage.setItem(`campus360_chk_${key}_${user._id}`, "1");
+    setChecklistFlags((prev) => ({ ...prev, [key]: true }));
+  }
 
   useEffect(() => {
     if (!user) return;
@@ -363,7 +397,11 @@ function Dashboard() {
             });
           }
         } else {
-          const requests = [api.get("/exams"), api.get("/notices")];
+          const requests = [
+            api.get("/exams"),
+            api.get("/notices"),
+            api.get("/subjects"),
+          ];
           if (user.profile) {
             requests.push(
               api.get(`/students/${user.profile}`),
@@ -371,12 +409,13 @@ function Dashboard() {
               api.get(`/marks/student/${user.profile}`)
             );
           }
-          const [examsRes, noticesRes, studentRes, attRes, marksRes] =
+          const [examsRes, noticesRes, subjectsRes, studentRes, attRes, marksRes] =
             await Promise.all(requests);
           if (!cancelled) {
             setData({
               exams: examsRes.data || [],
               notices: noticesRes.data || [],
+              subjects: subjectsRes.data || [],
               student: studentRes?.data || null,
               attendance: attRes?.data || null,
               marks: marksRes?.data || null,
@@ -636,10 +675,12 @@ function Dashboard() {
                 </div>
 
                 {displaySubjects.length === 0 ? (
-                  <p className="empty-state">
-                    No subjects are registered yet. Ask an admin to add
-                    subjects.
-                  </p>
+                  <EmptyState
+                    title="No courses assigned yet"
+                    description="Subjects are created and assigned to faculty by an administrator. Browse the catalog or ask the academic office to assign your courses."
+                    actionLabel="Browse subjects"
+                    actionTo="/subjects"
+                  />
                 ) : (
                   <div className="module-grid">
                     {displaySubjects.map((s) => (
@@ -686,223 +727,458 @@ function Dashboard() {
         <>
           {!user.profile ? (
             <section className="sheet">
-              <p className="empty-state">
-                Your login is not linked to a student record yet. Ask an
-                administrator to link your profile on the Users page.
-              </p>
+              <EmptyState
+                title="Student profile not linked"
+                description="Your account is not linked to a student record yet. Ask an administrator on the Users page to connect your profile."
+                actionLabel="Open my profile"
+                actionTo="/profile"
+              />
             </section>
           ) : (
             <>
-              {data.attendance?.summary?.some((item) => item.isLow) && (
-                <div className="alert alert-error">
-                  Attendance below {data.attendance.threshold}% in{" "}
-                  {data.attendance.summary
-                    .filter((item) => item.isLow)
-                    .map((item) => `${item.subject.code} (${item.percentage}%)`)
-                    .join(", ")}
-                  .
-                </div>
-              )}
+              {(() => {
+                const deptNorm = String(data.student?.department || "")
+                  .trim()
+                  .toLowerCase();
+                const semNum = Number(data.student?.semester);
 
-              <div
-                className="transcript-strip"
-                aria-label="Student transcript summary"
-              >
-                <div className="transcript-cell">
-                  <div className="transcript-icon tone-indigo">
-                    <MetricIcon type="grade" />
-                  </div>
-                  <div className="transcript-copy">
-                    <span className="transcript-label">Overall percentage</span>
-                    <span className="transcript-value">
-                      {data.marks?.summary?.examsCount > 0
-                        ? `${data.marks.summary.overallPercentage}%`
-                        : "—"}
-                    </span>
-                  </div>
-                </div>
-                <div className="transcript-cell">
-                  <div className="transcript-icon tone-violet">
-                    <MetricIcon type="faculty" />
-                  </div>
-                  <div className="transcript-copy">
-                    <span className="transcript-label">SGPA / Grade</span>
-                    <span className="transcript-value">
-                      {data.marks?.summary?.examsCount > 0
-                        ? `${data.marks.summary.sgpa} (${data.marks.summary.grade})`
-                        : "—"}
-                    </span>
-                  </div>
-                </div>
-                <div className="transcript-cell">
-                  <div className="transcript-icon tone-amber">
-                    <MetricIcon type="exams" />
-                  </div>
-                  <div className="transcript-copy">
-                    <span className="transcript-label">Upcoming exams</span>
-                    <span className="transcript-value">
-                      {
-                        data.exams.filter(
-                          (e) =>
-                            e.date >= today &&
-                            e.subject?.department === data.student?.department &&
-                            Number(e.subject?.semester) ===
-                              Number(data.student?.semester)
-                        ).length
-                      }
-                    </span>
-                  </div>
-                </div>
-                <div className="transcript-cell">
-                  <div className="transcript-icon tone-teal">
-                    <MetricIcon type="notices" />
-                  </div>
-                  <div className="transcript-copy">
-                    <span className="transcript-label">Active notices</span>
-                    <span className="transcript-value">
-                      {data.notices.length}
-                    </span>
-                  </div>
-                </div>
-              </div>
+                // Subjects matching the signed-in student's department and semester
+                const studentSubjects = (data.subjects || []).filter(
+                  (s) =>
+                    String(s.department || "")
+                      .trim()
+                      .toLowerCase() === deptNorm &&
+                    Number(s.semester) === semNum
+                );
 
-              <section className="sheet sheet-official">
-                <div className="sheet-header">
-                  <h2>Attendance register</h2>
-                  <Link
-                    to="/attendance"
-                    className="btn btn-small btn-secondary"
-                  >
-                    Full report
-                  </Link>
-                </div>
-                {!data.attendance || data.attendance.summary.length === 0 ? (
-                  <p className="empty-state">
-                    No attendance sessions have been recorded for your courses
-                    yet.
-                  </p>
-                ) : (
-                  <div className="table-wrapper">
-                    <table className="ledger-table">
-                      <thead>
-                        <tr>
-                          <th>Code</th>
-                          <th>Subject</th>
-                          <th className="col-num">Attended</th>
-                          <th className="col-num">Rate</th>
-                          <th>Status</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {data.attendance.summary.map((row) => (
-                          <tr
-                            key={row.subject._id}
-                            className={row.isLow ? "row-low-attendance" : ""}
+                // Upcoming exams filtered for the student's department and semester
+                const upcoming = (data.exams || []).filter(
+                  (e) =>
+                    e.date >= today &&
+                    String(e.subject?.department || "")
+                      .trim()
+                      .toLowerCase() === deptNorm &&
+                    Number(e.subject?.semester) === semNum
+                );
+
+                // Getting Started Checklist: disappears automatically once all 3 steps are done
+                const profileDone = Boolean(
+                  data.student?.phone &&
+                    data.student?.department &&
+                    data.student?.semester
+                );
+                const subjectsDone = checklistFlags.subjects;
+                const noticesDone = checklistFlags.notices;
+                const completedCount =
+                  Number(profileDone) +
+                  Number(subjectsDone) +
+                  Number(noticesDone);
+                const allChecklistDone =
+                  profileDone && subjectsDone && noticesDone;
+
+                return (
+                  <>
+                    {!allChecklistDone && (
+                      <section
+                        className="sheet sheet-official"
+                        aria-label="Getting started checklist"
+                      >
+                        <div className="sheet-header">
+                          <h2>Getting started ({completedCount}/3)</h2>
+                          <span className="badge badge-info">
+                            Student onboarding
+                          </span>
+                        </div>
+                        <ul className="checklist-list">
+                          <li
+                            className={
+                              profileDone
+                                ? "checklist-item done"
+                                : "checklist-item"
+                            }
                           >
-                            <td className="col-mono">
-                              <span className="badge badge-neutral">
-                                {row.subject.code}
-                              </span>
-                            </td>
-                            <td>{row.subject.name}</td>
-                            <td className="col-num">
-                              {row.presentClasses} / {row.totalClasses}
-                            </td>
-                            <td className="col-num">{row.percentage}%</td>
-                            <td>
+                            <div className="checklist-left">
                               <span
-                                className={
-                                  row.isLow
-                                    ? "badge badge-danger"
-                                    : "badge badge-success"
-                                }
+                                className="checklist-tick"
+                                aria-hidden="true"
                               >
-                                {row.isLow
-                                  ? `Below ${data.attendance.threshold}%`
-                                  : "Good"}
+                                {profileDone ? "✓" : "1"}
                               </span>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-              </section>
+                              <div>
+                                <strong>Complete your profile</strong>
+                                <div className="muted-text">
+                                  Verify your contact phone, department, and
+                                  semester details.
+                                </div>
+                              </div>
+                            </div>
+                            <Link
+                              to="/profile"
+                              className="btn btn-small btn-secondary"
+                            >
+                              {profileDone ? "View profile" : "Complete"}
+                            </Link>
+                          </li>
 
-              <div className="two-col-grid">
-                <BarChartSheet
-                  title="Attendance by subject (%)"
-                  fixedMax={100}
-                  items={(data.attendance?.summary || []).map((row) => ({
-                    label: `${row.subject.code} — ${row.subject.name}`,
-                    value: row.percentage,
-                    displayValue: `${row.percentage}%`,
-                    colorClass: row.isLow ? "chart-danger" : "chart-success",
-                  }))}
-                />
-                <BarChartSheet
-                  title="Exam performance (%)"
-                  fixedMax={100}
-                  items={(data.marks?.results || []).map((res) => ({
-                    label: `${res.exam?.title} (${res.exam?.subject?.code || ""})`,
-                    value: res.percentage,
-                    displayValue: `${res.percentage}% (${res.grade})`,
-                    colorClass: res.passed ? "" : "chart-danger",
-                  }))}
-                />
-              </div>
+                          <li
+                            className={
+                              subjectsDone
+                                ? "checklist-item done"
+                                : "checklist-item"
+                            }
+                          >
+                            <div className="checklist-left">
+                              <span
+                                className="checklist-tick"
+                                aria-hidden="true"
+                              >
+                                {subjectsDone ? "✓" : "2"}
+                              </span>
+                              <div>
+                                <strong>Check your subjects</strong>
+                                <div className="muted-text">
+                                  Review the courses offered in {data.student?.department} Semester {data.student?.semester}.
+                                </div>
+                              </div>
+                            </div>
+                            <Link
+                              to="/subjects"
+                              onClick={() => markChecklistFlag("subjects")}
+                              className="btn btn-small btn-secondary"
+                            >
+                              {subjectsDone ? "Checked" : "View subjects"}
+                            </Link>
+                          </li>
 
-              <section className="sheet">
-                <div className="sheet-header">
-                  <h2>Upcoming exams</h2>
-                  <Link to="/exams" className="btn btn-small btn-secondary">
-                    Exam timetable
-                  </Link>
-                </div>
-                {(() => {
-                  const upcoming = data.exams.filter(
-                    (e) =>
-                      e.date >= today &&
-                      e.subject?.department === data.student?.department &&
-                      Number(e.subject?.semester) ===
-                        Number(data.student?.semester)
-                  );
-                  if (upcoming.length === 0) {
-                    return (
-                      <p className="empty-state">
-                        No upcoming exams are scheduled for your semester.
-                      </p>
-                    );
-                  }
-                  return (
-                    <div className="table-wrapper">
-                      <table className="ledger-table">
-                        <thead>
-                          <tr>
-                            <th>Exam</th>
-                            <th>Subject</th>
-                            <th className="col-mono">Date</th>
-                            <th className="col-mono">Time</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {upcoming.map((ex) => (
-                            <tr key={ex._id}>
-                              <td>{ex.title}</td>
-                              <td>
-                                {ex.subject.code} — {ex.subject.name}
-                              </td>
-                              <td className="col-mono">{ex.date}</td>
-                              <td className="col-mono">{ex.startTime}</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
+                          <li
+                            className={
+                              noticesDone
+                                ? "checklist-item done"
+                                : "checklist-item"
+                            }
+                          >
+                            <div className="checklist-left">
+                              <span
+                                className="checklist-tick"
+                                aria-hidden="true"
+                              >
+                                {noticesDone ? "✓" : "3"}
+                              </span>
+                              <div>
+                                <strong>Read the latest notice</strong>
+                                <div className="muted-text">
+                                  Stay updated on timetables and department announcements.
+                                </div>
+                              </div>
+                            </div>
+                            <Link
+                              to="/notices"
+                              onClick={() => markChecklistFlag("notices")}
+                              className="btn btn-small btn-secondary"
+                            >
+                              {noticesDone ? "Read" : "Read notices"}
+                            </Link>
+                          </li>
+                        </ul>
+                      </section>
+                    )}
+
+                    {data.attendance?.summary?.some((item) => item.isLow) && (
+                      <div className="alert alert-error">
+                        Attendance below {data.attendance.threshold}% in{" "}
+                        {data.attendance.summary
+                          .filter((item) => item.isLow)
+                          .map(
+                            (item) => `${item.subject.code} (${item.percentage}%)`
+                          )
+                          .join(", ")}
+                        .
+                      </div>
+                    )}
+
+                    <div
+                      className="transcript-strip"
+                      aria-label="Student transcript summary"
+                    >
+                      <div className="transcript-cell">
+                        <div className="transcript-icon tone-indigo">
+                          <MetricIcon type="grade" />
+                        </div>
+                        <div className="transcript-copy">
+                          <span className="transcript-label">
+                            Overall percentage
+                          </span>
+                          <span className="transcript-value">
+                            {data.marks?.summary?.examsCount > 0
+                              ? `${data.marks.summary.overallPercentage}%`
+                              : "—"}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="transcript-cell">
+                        <div className="transcript-icon tone-violet">
+                          <MetricIcon type="faculty" />
+                        </div>
+                        <div className="transcript-copy">
+                          <span className="transcript-label">SGPA / Grade</span>
+                          <span className="transcript-value">
+                            {data.marks?.summary?.examsCount > 0
+                              ? `${data.marks.summary.sgpa} (${data.marks.summary.grade})`
+                              : "—"}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="transcript-cell">
+                        <div className="transcript-icon tone-amber">
+                          <MetricIcon type="exams" />
+                        </div>
+                        <div className="transcript-copy">
+                          <span className="transcript-label">
+                            Upcoming exams
+                          </span>
+                          <span className="transcript-value">
+                            {upcoming.length}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="transcript-cell">
+                        <div className="transcript-icon tone-teal">
+                          <MetricIcon type="notices" />
+                        </div>
+                        <div className="transcript-copy">
+                          <span className="transcript-label">
+                            Active notices
+                          </span>
+                          <span className="transcript-value">
+                            {data.notices.length}
+                          </span>
+                        </div>
+                      </div>
                     </div>
-                  );
-                })()}
-              </section>
+
+                    <section className="sheet sheet-official">
+                      <div className="sheet-header">
+                        <h2>
+                          Your subjects this semester ({studentSubjects.length})
+                        </h2>
+                        <div className="actions-cell">
+                          <Link
+                            to="/tools"
+                            className="btn btn-small btn-secondary"
+                          >
+                            Student tools
+                          </Link>
+                          <Link
+                            to="/subjects"
+                            onClick={() => markChecklistFlag("subjects")}
+                            className="btn btn-small btn-secondary"
+                          >
+                            Course catalog
+                          </Link>
+                        </div>
+                      </div>
+
+                      {studentSubjects.length === 0 ? (
+                        <EmptyState
+                          title="No subjects listed for your semester yet"
+                          description={`Courses for ${data.student?.department} Semester ${data.student?.semester} appear here once an administrator adds them to the catalog.`}
+                          actionLabel="Browse all subjects"
+                          actionTo="/subjects"
+                        />
+                      ) : (
+                        <div className="module-grid">
+                          {studentSubjects.map((s) => (
+                            <div
+                              key={s._id}
+                              className="module-card"
+                              style={{ flexDirection: "column" }}
+                              onClick={() => markChecklistFlag("subjects")}
+                            >
+                              <div
+                                style={{
+                                  width: "100%",
+                                  display: "flex",
+                                  justifyContent: "space-between",
+                                  alignItems: "center",
+                                }}
+                              >
+                                <span className="badge badge-neutral">
+                                  {s.code}
+                                </span>
+                                <span
+                                  style={{
+                                    fontSize: "0.78rem",
+                                    color: "var(--ink-muted)",
+                                  }}
+                                >
+                                  {s.credits} credits
+                                </span>
+                              </div>
+                              <div>
+                                <span className="module-card-title">
+                                  {s.name}
+                                </span>
+                                <span className="module-card-desc">
+                                  {s.faculty?.name ||
+                                    s.facultyName ||
+                                    "Faculty not assigned yet"}
+                                </span>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </section>
+
+                    <section className="sheet sheet-official">
+                      <div className="sheet-header">
+                        <h2>Attendance register</h2>
+                        <Link
+                          to="/attendance"
+                          className="btn btn-small btn-secondary"
+                        >
+                          Full report
+                        </Link>
+                      </div>
+                      {!data.attendance ||
+                      data.attendance.summary.length === 0 ? (
+                        <EmptyState
+                          title="No classes marked yet"
+                          description="No classes marked yet. Attendance appears here after your teacher marks the first class."
+                          actionLabel="Try 75% calculator"
+                          actionTo="/tools"
+                        />
+                      ) : (
+                        <div className="table-wrapper">
+                          <table className="ledger-table">
+                            <thead>
+                              <tr>
+                                <th>Code</th>
+                                <th>Subject</th>
+                                <th className="col-num">Attended</th>
+                                <th className="col-num">Rate</th>
+                                <th>Status</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {data.attendance.summary.map((row) => (
+                                <tr
+                                  key={row.subject._id}
+                                  className={
+                                    row.isLow ? "row-low-attendance" : ""
+                                  }
+                                >
+                                  <td className="col-mono">
+                                    <span className="badge badge-neutral">
+                                      {row.subject.code}
+                                    </span>
+                                  </td>
+                                  <td>{row.subject.name}</td>
+                                  <td className="col-num">
+                                    {row.presentClasses} / {row.totalClasses}
+                                  </td>
+                                  <td className="col-num">{row.percentage}%</td>
+                                  <td>
+                                    <span
+                                      className={
+                                        row.isLow
+                                          ? "badge badge-danger"
+                                          : "badge badge-success"
+                                      }
+                                    >
+                                      {row.isLow
+                                        ? `Below ${data.attendance.threshold}%`
+                                        : "Good"}
+                                    </span>
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      )}
+                    </section>
+
+                    <div className="two-col-grid">
+                      <BarChartSheet
+                        title="Attendance by subject (%)"
+                        fixedMax={100}
+                        emptyTitle="No classes marked yet"
+                        emptyDescription="No classes marked yet. Subject attendance bars appear after your teacher marks the first class."
+                        emptyActionLabel="Attendance calculator"
+                        emptyActionTo="/tools"
+                        items={(data.attendance?.summary || []).map((row) => ({
+                          label: `${row.subject.code} — ${row.subject.name}`,
+                          value: row.percentage,
+                          displayValue: `${row.percentage}%`,
+                          colorClass: row.isLow
+                            ? "chart-danger"
+                            : "chart-success",
+                        }))}
+                      />
+                      <BarChartSheet
+                        title="Exam performance (%)"
+                        fixedMax={100}
+                        emptyTitle="No exam marks published yet"
+                        emptyDescription="Your exam percentages, grades, and SGPA appear here once your faculty enters marks."
+                        emptyActionLabel="Estimate SGPA"
+                        emptyActionTo="/tools"
+                        items={(data.marks?.results || []).map((res) => ({
+                          label: `${res.exam?.title} (${res.exam?.subject?.code || ""})`,
+                          value: res.percentage,
+                          displayValue: `${res.percentage}% (${res.grade})`,
+                          colorClass: res.passed ? "" : "chart-danger",
+                        }))}
+                      />
+                    </div>
+
+                    <section className="sheet">
+                      <div className="sheet-header">
+                        <h2>Upcoming exams</h2>
+                        <Link
+                          to="/exams"
+                          className="btn btn-small btn-secondary"
+                        >
+                          Exam timetable
+                        </Link>
+                      </div>
+                      {upcoming.length === 0 ? (
+                        <EmptyState
+                          title="No upcoming exams scheduled"
+                          description={`Exam dates for ${data.student?.department} Semester ${data.student?.semester} appear here once scheduled by the examination office.`}
+                          actionLabel="View exam timetable"
+                          actionTo="/exams"
+                        />
+                      ) : (
+                        <div className="table-wrapper">
+                          <table className="ledger-table">
+                            <thead>
+                              <tr>
+                                <th>Exam</th>
+                                <th>Subject</th>
+                                <th className="col-mono">Date</th>
+                                <th className="col-mono">Time</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {upcoming.map((ex) => (
+                                <tr key={ex._id}>
+                                  <td>{ex.title}</td>
+                                  <td>
+                                    {ex.subject.code} — {ex.subject.name}
+                                  </td>
+                                  <td className="col-mono">{ex.date}</td>
+                                  <td className="col-mono">{ex.startTime}</td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      )}
+                    </section>
+                  </>
+                );
+              })()}
             </>
           )}
         </>
@@ -912,19 +1188,32 @@ function Dashboard() {
         <section className="sheet">
           <div className="sheet-header">
             <h2>Latest notices</h2>
-            <Link to="/notices" className="btn btn-small btn-secondary">
+            <Link
+              to="/notices"
+              onClick={() => markChecklistFlag("notices")}
+              className="btn btn-small btn-secondary"
+            >
               View all
             </Link>
           </div>
           {latestNotices.length === 0 ? (
-            <p className="empty-state">No notices have been published yet.</p>
+            <EmptyState
+              title="No notices published yet"
+              description="Campus-wide and department announcements posted by faculty or the academic office appear here."
+              actionLabel="Open notices board"
+              actionTo="/notices"
+            />
           ) : (
             <div className="notices-list">
               {latestNotices.map((notice) => {
                 const stamp = formatNoticeDate(notice.createdAt);
                 const audType = notice.audience?.type || "all";
                 return (
-                  <article key={notice._id} className="notice-item">
+                  <article
+                    key={notice._id}
+                    className="notice-item"
+                    onClick={() => markChecklistFlag("notices")}
+                  >
                     <div
                       className={`notice-date-stub stub-${audType}`}
                       aria-hidden="true"

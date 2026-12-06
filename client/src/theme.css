@@ -289,6 +289,99 @@ td,
 .page-container {
   animation: page-in 0.22s ease-out;
 }
+
+/* 8. Empty states, Getting Started Checklist & Student Tools */
+.empty-state-box {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.45rem;
+}
+.empty-state-title {
+  color: var(--ink-primary);
+  font-family: var(--font-serif);
+  font-size: 0.98rem;
+}
+.empty-state-desc {
+  margin: 0;
+  color: var(--ink-muted);
+  max-width: 56ch;
+}
+
+.checklist-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.55rem;
+}
+.checklist-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.65rem 0.9rem;
+  border: 1px solid var(--border-rule);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+}
+.checklist-item.done {
+  background: var(--accent-tint);
+  border-color: color-mix(in srgb, var(--role) 30%, transparent);
+}
+.checklist-left {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+.checklist-tick {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  border: 2px solid var(--border-rule);
+  display: inline-grid;
+  place-items: center;
+  font-size: 0.75rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+.checklist-item.done .checklist-tick {
+  background: var(--role);
+  border-color: var(--role);
+  color: #ffffff;
+}
+
+.tool-result-card {
+  margin-top: 1.05rem;
+  padding: 1rem 1.15rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-rule);
+  border-left: 4px solid var(--role);
+  background: var(--accent-tint);
+}
+.tool-result-card.tool-warn {
+  background: var(--status-danger-bg);
+  border-color: var(--status-danger-border);
+  border-left-color: var(--status-danger-ink);
+}
+.tool-result-metric {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.35rem;
+}
+.tool-result-metric strong {
+  font-family: var(--font-serif);
+  font-size: 1.45rem;
+  color: var(--ink-primary);
+  font-variant-numeric: tabular-nums;
+}
+.tool-result-note {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--ink-primary);
+}
 @media (max-width: 960px) {
   .transcript-cell {
     border-bottom: 1px solid var(--border-rule);

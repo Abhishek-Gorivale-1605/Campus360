@@ -95,7 +95,7 @@ async function seedDemo() {
     { upsert: true, returnDocument: "after", runValidators: true }
   );
 
-  await Student.findOneAndUpdate(
+  const sneha = await Student.findOneAndUpdate(
     { rollNo: "IT2024001" },
     {
       name: "Sneha Joshi",
@@ -266,11 +266,10 @@ async function seedDemo() {
     { upsert: true, returnDocument: "after", runValidators: true }
   );
 
-  // 7. Marks for Unit Test 1
+  // 7. Marks for Unit Test 1 (Aarav + Priya only; Rohan stays attendance-only; Sneha has no data)
   const sampleMarks = [
     { exam: unitTestCs501._id, student: aarav._id, marksObtained: 46 },
     { exam: unitTestCs501._id, student: priya._id, marksObtained: 39 },
-    { exam: unitTestCs501._id, student: rohan._id, marksObtained: 18 },
   ];
 
   for (const m of sampleMarks) {
@@ -280,6 +279,7 @@ async function seedDemo() {
       { upsert: true, returnDocument: "after", runValidators: true }
     );
   }
+  await Marks.deleteMany({ student: { $in: [rohan._id, sneha._id] } });
 
   // 8. Users (Admin, Faculty, Students)
   const adminHash = await bcrypt.hash("admin123", 10);
@@ -336,6 +336,34 @@ async function seedDemo() {
     { upsert: true, returnDocument: "after", runValidators: true }
   );
 
+  // Rohan: attendance only (no marks)
+  await User.findOneAndUpdate(
+    { email: "rohan@campus360.edu" },
+    {
+      name: rohan.name,
+      email: "rohan@campus360.edu",
+      passwordHash: defaultHash,
+      role: "student",
+      profile: rohan._id,
+      profileModel: "Student",
+    },
+    { upsert: true, returnDocument: "after", runValidators: true }
+  );
+
+  // Sneha: new-student state (no attendance, no marks yet)
+  await User.findOneAndUpdate(
+    { email: "sneha@campus360.edu" },
+    {
+      name: sneha.name,
+      email: "sneha@campus360.edu",
+      passwordHash: defaultHash,
+      role: "student",
+      profile: sneha._id,
+      profileModel: "Student",
+    },
+    { upsert: true, returnDocument: "after", runValidators: true }
+  );
+
   // 9. Notices
   const sampleNotices = [
     {
@@ -378,8 +406,10 @@ async function seedDemo() {
   console.log("Demo logins:");
   console.log("  Admin  : admin@campus360.edu / admin123");
   console.log("  Faculty: meera@campus360.edu / password123");
-  console.log("  Student: aarav@campus360.edu / password123");
-  console.log("  Student: priya@campus360.edu / password123 (low attendance sample)");
+  console.log("  Student: aarav@campus360.edu / password123 (full attendance + marks)");
+  console.log("  Student: priya@campus360.edu / password123 (low attendance warning + marks)");
+  console.log("  Student: rohan@campus360.edu / password123 (attendance only, no marks)");
+  console.log("  Student: sneha@campus360.edu / password123 (brand-new state: no attendance/marks)");
 
   await mongoose.disconnect();
 }

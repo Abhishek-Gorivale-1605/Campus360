@@ -148,8 +148,8 @@ function Register() {
             accounts are provisioned by the Academic Office.
           </li>
           <li>
-            <strong>Already enrolled?</strong> Use the same roll number and
-            email on file to link your profile.
+            <strong>Unique student ID</strong> — Register with a unique
+            institutional email and college roll number to create your profile.
           </li>
         </ul>
 

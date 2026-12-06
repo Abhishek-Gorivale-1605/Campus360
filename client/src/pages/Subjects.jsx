@@ -33,6 +33,13 @@ function Subjects() {
   const [success, setSuccess] = useState("");
 
   useEffect(() => {
+    // Automatically tick the student's onboarding checklist item when viewing Subjects
+    if (user?._id && user?.role === "student") {
+      localStorage.setItem(`campus360_chk_subjects_${user._id}`, "1");
+    }
+  }, [user?._id, user?.role]);
+
+  useEffect(() => {
     async function fetchSubjects() {
       setIsLoading(true);
       setError("");
@@ -250,6 +257,19 @@ function Subjects() {
           onDelete={handleDelete}
           deletingId={deletingId}
           canEdit={isAdmin}
+          hasFilters={Boolean(
+            search.trim() || departmentFilter || semesterFilter
+          )}
+          onClearFilters={() => {
+            setSearch("");
+            setDepartmentFilter("");
+            setSemesterFilter("");
+          }}
+          onAdd={() => {
+            setEditingSubject(null);
+            setShowForm(true);
+            setError("");
+          }}
         />
       </section>
     </div>

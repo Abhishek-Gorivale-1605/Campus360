@@ -1,3 +1,5 @@
+import EmptyState from "./EmptyState";
+
 const AVATAR_TONES = [
   "tone-indigo",
   "tone-teal",
@@ -23,13 +25,31 @@ function getInitials(name) {
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
 
-function StudentTable({ students, onEdit, onDelete, deletingId, canEdit }) {
+function StudentTable({
+  students,
+  onEdit,
+  onDelete,
+  deletingId,
+  canEdit,
+  hasFilters,
+  onClearFilters,
+  onAdd,
+}) {
   if (students.length === 0) {
-    return (
-      <p className="empty-state">
-        No students match your current search or filter. Clear the filters or add
-        a new student record.
-      </p>
+    return hasFilters ? (
+      <EmptyState
+        title="No students match your filters"
+        description="Clear your department, semester, or search filters to view all enrolled students."
+        actionLabel="Clear filters"
+        onAction={onClearFilters}
+      />
+    ) : (
+      <EmptyState
+        title="No students enrolled yet"
+        description="Student profiles appear here once added by an administrator or when students self-register."
+        actionLabel={canEdit && onAdd ? "+ Add student" : undefined}
+        onAction={onAdd}
+      />
     );
   }
 

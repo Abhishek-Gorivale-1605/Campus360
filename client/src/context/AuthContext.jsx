@@ -98,6 +98,11 @@ export function AuthProvider({ children }) {
     setUser(null);
   }
 
+  function updateStoredUser(nextUser) {
+    localStorage.setItem(USER_KEY, JSON.stringify(nextUser));
+    setUser(nextUser);
+  }
+
   const value = {
     user,
     token,
@@ -106,6 +111,7 @@ export function AuthProvider({ children }) {
     login,
     registerStudent,
     logout,
+    updateStoredUser,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

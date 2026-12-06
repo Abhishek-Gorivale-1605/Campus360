@@ -78,40 +78,30 @@ const registerStudent = async (req, res) => {
         .json({ message: "An account with this email already exists" });
     }
 
-    // Check existing Student records: reuse an unlinked match when both rollNo and email match
-    const conflictingStudents = await Student.find({
-      $or: [{ rollNo: cleanRollNo }, { email: cleanEmail }],
+    // Never link a self-registration to an existing Student record; reject duplicate email or rollNo
+    const existingStudentByRoll = await Student.findOne({ rollNo: cleanRollNo });
+    if (existingStudentByRoll) {
+      return res
+        .status(400)
+        .json({ message: "A student with this roll number already exists" });
+    }
+
+    const existingStudentByEmail = await Student.findOne({ email: cleanEmail });
+    if (existingStudentByEmail) {
+      return res
+        .status(400)
+        .json({ message: "A student with this email already exists" });
+    }
+
+    // Always create a brand-new Student record for self-registration
+    const studentDoc = await Student.create({
+      name: cleanName,
+      rollNo: cleanRollNo,
+      email: cleanEmail,
+      department: cleanDepartment,
+      semester: semNum,
+      phone: cleanPhone,
     });
-
-    let studentDoc = null;
-    for (const candidate of conflictingStudents) {
-      const linkedUser = await User.findOne({ profile: candidate._id });
-      if (linkedUser) {
-        return res.status(400).json({
-          message: "A student with this roll number or email is already registered",
-        });
-      }
-      if (candidate.rollNo !== cleanRollNo || candidate.email !== cleanEmail) {
-        return res.status(400).json({
-          message:
-            candidate.rollNo === cleanRollNo
-              ? "A student with this roll number already exists"
-              : "A student with this email already exists",
-        });
-      }
-      studentDoc = candidate;
-    }
-
-    if (!studentDoc) {
-      studentDoc = await Student.create({
-        name: cleanName,
-        rollNo: cleanRollNo,
-        email: cleanEmail,
-        department: cleanDepartment,
-        semester: semNum,
-        phone: cleanPhone,
-      });
-    }
 
     const passwordHash = await bcrypt.hash(String(password), 10);
 
@@ -189,9 +179,133 @@ const login = async (req, res) => {
   }
 };
 
-// GET /api/auth/me (authenticated user)
+// GET /api/auth/me (authenticated user + linked profile details)
 const getMe = async (req, res) => {
-  return res.status(200).json({ user: sanitizeUser(req.user) });
+  try {
+    let profileDetails = null;
+    if (req.user.profile && req.user.profileModel === "Student") {
+      profileDetails = await Student.findById(req.user.profile);
+    } else if (req.user.profile && req.user.profileModel === "Faculty") {
+      profileDetails = await Faculty.findById(req.user.profile);
+    }
+    return res.status(200).json({
+      user: sanitizeUser(req.user),
+      profileDetails,
+    });
+  } catch {
+    return res.status(500).json({ message: "Server error" });
+  }
+};
+
+// PUT /api/auth/me (authenticated user - update own phone number / name)
+const updateMe = async (req, res) => {
+  try {
+    const { phone, name } = req.body || {};
+
+    if (phone === undefined && name === undefined) {
+      return res
+        .status(400)
+        .json({ message: "Provide phone or name to update" });
+    }
+
+    let cleanPhone;
+    if (phone !== undefined) {
+      cleanPhone = String(phone).trim();
+      if (!/^\d{10}$/.test(cleanPhone)) {
+        return res
+          .status(400)
+          .json({ message: "Phone number must be exactly 10 digits" });
+      }
+    }
+
+    let cleanName;
+    if (name !== undefined) {
+      cleanName = String(name).trim();
+      if (!cleanName) {
+        return res.status(400).json({ message: "Name cannot be empty" });
+      }
+    }
+
+    const user = await User.findById(req.user._id).select("-passwordHash");
+    if (!user) {
+      return res.status(404).json({ message: "User not found" });
+    }
+
+    if (cleanName) {
+      user.name = cleanName;
+      await user.save();
+    }
+
+    const profileUpdates = {};
+    if (cleanPhone !== undefined) profileUpdates.phone = cleanPhone;
+    if (cleanName !== undefined) profileUpdates.name = cleanName;
+
+    let profileDetails = null;
+    if (user.profile && user.profileModel === "Student") {
+      profileDetails = await Student.findByIdAndUpdate(
+        user.profile,
+        profileUpdates,
+        { returnDocument: "after", runValidators: true }
+      );
+    } else if (user.profile && user.profileModel === "Faculty") {
+      profileDetails = await Faculty.findByIdAndUpdate(
+        user.profile,
+        profileUpdates,
+        { returnDocument: "after", runValidators: true }
+      );
+    }
+
+    return res.status(200).json({
+      message: "Profile updated",
+      user: sanitizeUser(user),
+      profileDetails,
+    });
+  } catch (err) {
+    if (err.name === "ValidationError") {
+      const messages = Object.values(err.errors).map((e) => e.message);
+      return res.status(400).json({ message: messages.join(", ") });
+    }
+    return res.status(500).json({ message: "Server error" });
+  }
+};
+
+// PUT /api/auth/change-password (authenticated user)
+const changePassword = async (req, res) => {
+  try {
+    const { currentPassword, newPassword } = req.body || {};
+
+    if (!currentPassword || !newPassword) {
+      return res.status(400).json({
+        message: "Current password and new password are required",
+      });
+    }
+
+    if (String(newPassword).length < 6) {
+      return res
+        .status(400)
+        .json({ message: "New password must be at least 6 characters" });
+    }
+
+    const user = await User.findById(req.user._id).select("+passwordHash");
+    if (!user) {
+      return res.status(404).json({ message: "User not found" });
+    }
+
+    const isMatch = await bcrypt.compare(
+      String(currentPassword),
+      user.passwordHash
+    );
+    if (!isMatch) {
+      return res.status(400).json({ message: "Current password is incorrect" });
+    }
+
+    user.passwordHash = await bcrypt.hash(String(newPassword), 10);
+    await user.save();
+
+    return res.status(200).json({ message: "Password updated successfully" });
+  } catch {
+    return res.status(500).json({ message: "Server error" });
+  }
 };
 
 // GET /api/auth/users (admin only)
@@ -308,6 +422,8 @@ module.exports = {
   registerStudent,
   login,
   getMe,
+  updateMe,
+  changePassword,
   getAllUsers,
   createUser,
   deleteUser,

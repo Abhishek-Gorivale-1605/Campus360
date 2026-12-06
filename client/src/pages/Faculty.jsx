@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import api from "../api/axios";
+import EmptyState from "../components/EmptyState";
 
 function getErrorMessage(err, fallback) {
   return (
@@ -404,9 +405,30 @@ function Faculty() {
         </div>
 
         {filtered.length === 0 ? (
-          <p className="empty-state">
-            No faculty members match your filters, or none have been added yet.
-          </p>
+          search.trim() || departmentFilter ? (
+            <EmptyState
+              title="No faculty members match your filters"
+              description="Clear your department filter or search text to view all teaching staff."
+              actionLabel="Clear filters"
+              onAction={() => {
+                setSearch("");
+                setDepartmentFilter("");
+              }}
+            />
+          ) : (
+            <EmptyState
+              title="No faculty records yet"
+              description="Faculty members appear here once added by an administrator so they can be assigned to subjects."
+              actionLabel="+ Add faculty"
+              onAction={() => {
+                setEditingMember(null);
+                setFormData(EMPTY_FORM);
+                setErrors({});
+                setShowForm(true);
+                setError("");
+              }}
+            />
+          )
         ) : (
           <div className="table-wrapper">
             <table className="ledger-table">

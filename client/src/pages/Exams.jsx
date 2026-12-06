@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import api from "../api/axios";
+import EmptyState from "../components/EmptyState";
 import { useAuth } from "../context/AuthContext";
 import ExamForm from "../components/ExamForm";
 
@@ -243,10 +244,24 @@ function Exams() {
           </div>
 
           {filteredExams.length === 0 ? (
-            <p className="empty-state">
-              No exams match the current hall ticket filters. Adjust filters or
-              schedule an exam first.
-            </p>
+            <EmptyState
+              title="No hall ticket entries yet"
+              description={
+                departmentFilter || semesterFilter || upcomingOnly
+                  ? "No exams match the active filters. Clear filters to show your scheduled examinations."
+                  : "Examination hall ticket schedules appear here once published by the examination office."
+              }
+              actionLabel={
+                departmentFilter || semesterFilter || upcomingOnly
+                  ? "Clear filters"
+                  : undefined
+              }
+              onAction={() => {
+                setDepartmentFilter("");
+                setSemesterFilter("");
+                setUpcomingOnly(false);
+              }}
+            />
           ) : (
             <div className="document-frame">
               <div className="document-masthead">
@@ -401,10 +416,33 @@ function Exams() {
         </div>
 
         {filteredExams.length === 0 ? (
-          <p className="empty-state">
-            No examinations match your filters. Clear filters or schedule a new
-            exam.
-          </p>
+          departmentFilter || semesterFilter || upcomingOnly ? (
+            <EmptyState
+              title="No examinations match your filters"
+              description="Try clearing the department, semester, or upcoming-only filters to view all scheduled exams."
+              actionLabel="Clear filters"
+              onAction={() => {
+                setDepartmentFilter("");
+                setSemesterFilter("");
+                setUpcomingOnly(false);
+              }}
+            />
+          ) : (
+            <EmptyState
+              title="No examinations scheduled yet"
+              description="Exam dates, timings, and passing marks appear here once published by the examination office."
+              actionLabel={isAdmin ? "+ Schedule exam" : undefined}
+              onAction={
+                isAdmin
+                  ? () => {
+                      setEditingExam(null);
+                      setShowForm(true);
+                      setError("");
+                    }
+                  : undefined
+              }
+            />
+          )
         ) : (
           <div className="table-wrapper">
             <table className="ledger-table">

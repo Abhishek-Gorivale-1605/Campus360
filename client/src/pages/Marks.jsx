@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import api from "../api/axios";
+import EmptyState from "../components/EmptyState";
 import { useAuth } from "../context/AuthContext";
 import { downloadCsv } from "../utils/csvExport";
 
@@ -286,10 +287,12 @@ function Marks() {
 
       {isStudent && !user?.profile && (
         <section className="sheet">
-          <p className="empty-state">
-            Your login account is not linked to a student profile yet. Ask an
-            administrator to link your account on the Users page.
-          </p>
+          <EmptyState
+            title="Student profile not linked"
+            description="Your login account is not linked to a student profile yet. Ask an administrator to link your account on the Users page."
+            actionLabel="Open my profile"
+            actionTo="/profile"
+          />
         </section>
       )}
 
@@ -365,11 +368,21 @@ function Marks() {
           )}
 
           {matchingStudents.length === 0 ? (
-            <p className="empty-state">
-              {exams.length === 0
-                ? "Schedule an exam on the Exams page before entering marks."
-                : "No students match this exam's department and semester."}
-            </p>
+            exams.length === 0 ? (
+              <EmptyState
+                title="No examinations available for marks entry"
+                description="Marks rows appear here once an administrator schedules an examination for your assigned subjects."
+                actionLabel="View exams"
+                actionTo="/exams"
+              />
+            ) : (
+              <EmptyState
+                title="No students match this exam"
+                description="Students enrolled in this exam's department and semester appear here once added by an administrator."
+                actionLabel="View students"
+                actionTo="/students"
+              />
+            )
           ) : (
             <div className="table-wrapper">
               <table className="ledger-table">
@@ -552,9 +565,12 @@ function Marks() {
           </div>
 
           {!studentReport || studentReport.results.length === 0 ? (
-            <p className="empty-state">
-              No examination marks have been recorded for this student yet.
-            </p>
+            <EmptyState
+              title="No examination marks published yet"
+              description="Subject marks, grades, pass/fail outcomes, and SGPA appear here once your faculty enters marks for a scheduled exam."
+              actionLabel={isStudent ? "Estimate SGPA" : undefined}
+              actionTo={isStudent ? "/tools" : undefined}
+            />
           ) : (
             <div className="document-frame">
               <div className="document-masthead">

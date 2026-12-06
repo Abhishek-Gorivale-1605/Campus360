@@ -15,6 +15,8 @@ import Departments from "./pages/Departments";
 import Faculty from "./pages/Faculty";
 import Notices from "./pages/Notices";
 import Users from "./pages/Users";
+import Tools from "./pages/Tools";
+import Profile from "./pages/Profile";
 import NotFound from "./pages/NotFound";
 
 const TODAY_LABEL = new Date().toLocaleDateString("en-US", {
@@ -34,6 +36,8 @@ const PAGE_LABELS = {
   "/faculty": "Faculty",
   "/notices": "Notices",
   "/users": "User Accounts",
+  "/tools": "Student Tools",
+  "/profile": "My Profile",
 };
 
 function AppShell() {
@@ -155,6 +159,22 @@ function AppShell() {
                 element={
                   <ProtectedRoute allowedRoles={["admin"]}>
                     <Users />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/tools"
+                element={
+                  <ProtectedRoute>
+                    <Tools />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/profile"
+                element={
+                  <ProtectedRoute>
+                    <Profile />
                   </ProtectedRoute>
                 }
               />

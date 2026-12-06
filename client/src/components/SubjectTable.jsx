@@ -1,10 +1,30 @@
-function SubjectTable({ subjects, onEdit, onDelete, deletingId, canEdit }) {
+import EmptyState from "./EmptyState";
+
+function SubjectTable({
+  subjects,
+  onEdit,
+  onDelete,
+  deletingId,
+  canEdit,
+  hasFilters,
+  onClearFilters,
+  onAdd,
+}) {
   if (subjects.length === 0) {
-    return (
-      <p className="empty-state">
-        No subjects match your current search or filter. Adjust your filters or
-        add a subject.
-      </p>
+    return hasFilters ? (
+      <EmptyState
+        title="No subjects match your filters"
+        description="Adjust or clear your department, semester, and search filters to browse the full catalog."
+        actionLabel="Clear filters"
+        onAction={onClearFilters}
+      />
+    ) : (
+      <EmptyState
+        title="No subjects registered yet"
+        description="Course subjects, credits, and assigned faculty appear here once created by an administrator."
+        actionLabel={canEdit && onAdd ? "+ Add subject" : undefined}
+        onAction={onAdd}
+      />
     );
   }
 

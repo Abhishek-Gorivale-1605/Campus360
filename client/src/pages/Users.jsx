@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import api from "../api/axios";
+import EmptyState from "../components/EmptyState";
 import { useAuth } from "../context/AuthContext";
 
 function getErrorMessage(err, fallback) {
@@ -344,7 +345,17 @@ function Users() {
         </div>
 
         {users.length === 0 ? (
-          <p className="empty-state">No user accounts found.</p>
+          <EmptyState
+            title="No user accounts found"
+            description="Admin, faculty, and student login credentials appear here once created by an administrator or via student registration."
+            actionLabel="+ Create user"
+            onAction={() => {
+              setFormData(EMPTY_FORM);
+              setErrors({});
+              setShowForm(true);
+              setError("");
+            }}
+          />
         ) : (
           <div className="table-wrapper">
             <table className="ledger-table">

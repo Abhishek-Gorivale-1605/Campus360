@@ -249,6 +249,19 @@ function Students() {
           onDelete={handleDelete}
           deletingId={deletingId}
           canEdit={isAdmin}
+          hasFilters={Boolean(
+            search.trim() || departmentFilter || semesterFilter
+          )}
+          onClearFilters={() => {
+            setSearch("");
+            setDepartmentFilter("");
+            setSemesterFilter("");
+          }}
+          onAdd={() => {
+            setEditingStudent(null);
+            setShowForm(true);
+            setError("");
+          }}
         />
       </section>
     </div>

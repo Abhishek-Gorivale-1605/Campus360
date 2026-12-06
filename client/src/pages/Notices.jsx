@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import api from "../api/axios";
+import EmptyState from "../components/EmptyState";
 import { useAuth } from "../context/AuthContext";
 
 function getErrorMessage(err, fallback) {
@@ -48,6 +49,13 @@ function Notices() {
   const [deletingId, setDeletingId] = useState("");
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+
+  useEffect(() => {
+    // Automatically tick the student's onboarding checklist item when viewing Notices
+    if (user?._id && user?.role === "student") {
+      localStorage.setItem(`campus360_chk_notices_${user._id}`, "1");
+    }
+  }, [user?._id, user?.role]);
 
   useEffect(() => {
     async function fetchNotices() {
@@ -392,9 +400,31 @@ function Notices() {
         </div>
 
         {filteredNotices.length === 0 ? (
-          <p className="empty-state">
-            No notices match your search, or none have been published yet.
-          </p>
+          search.trim() ? (
+            <EmptyState
+              title="No notices match your search"
+              description="No announcements match that keyword. Clear your search box to view all active notices."
+              actionLabel="Clear search"
+              onAction={() => setSearch("")}
+            />
+          ) : (
+            <EmptyState
+              title="No notices published yet"
+              description="Campus-wide, department, and semester announcements posted by faculty or administrators will appear here."
+              actionLabel={canManage ? "+ Post notice" : undefined}
+              onAction={
+                canManage
+                  ? () => {
+                      setEditingNotice(null);
+                      setFormData(EMPTY_FORM);
+                      setErrors({});
+                      setShowForm(true);
+                      setError("");
+                    }
+                  : undefined
+              }
+            />
+          )
         ) : (
           <div className="notices-list">
             {filteredNotices.map((notice) => {

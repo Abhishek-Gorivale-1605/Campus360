@@ -97,6 +97,26 @@ function NavIcon({ name }) {
           <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
         </svg>
       );
+    case "tools":
+      return (
+        <svg {...props}>
+          <rect x="4" y="2" width="16" height="20" rx="2" />
+          <line x1="8" y1="6" x2="16" y2="6" />
+          <line x1="8" y1="11" x2="8.01" y2="11" />
+          <line x1="12" y1="11" x2="12.01" y2="11" />
+          <line x1="16" y1="11" x2="16.01" y2="11" />
+          <line x1="8" y1="15" x2="8.01" y2="15" />
+          <line x1="12" y1="15" x2="12.01" y2="15" />
+          <line x1="16" y1="15" x2="16.01" y2="15" />
+        </svg>
+      );
+    case "profile":
+      return (
+        <svg {...props}>
+          <circle cx="12" cy="8" r="4" />
+          <path d="M5 20a7 7 0 0 1 14 0" />
+        </svg>
+      );
     default:
       return null;
   }
@@ -238,6 +258,19 @@ function Navbar() {
             Marks
           </NavLink>
 
+          {user?.role === "student" && (
+            <NavLink
+              to="/tools"
+              onClick={closeMenu}
+              className={({ isActive }) =>
+                isActive ? "nav-link active" : "nav-link"
+              }
+            >
+              <NavIcon name="tools" />
+              Student Tools
+            </NavLink>
+          )}
+
           <div className="nav-section-label">Administration</div>
           <NavLink
             to="/departments"
@@ -259,6 +292,17 @@ function Navbar() {
           >
             <NavIcon name="notices" />
             Notices
+          </NavLink>
+
+          <NavLink
+            to="/profile"
+            onClick={closeMenu}
+            className={({ isActive }) =>
+              isActive ? "nav-link active" : "nav-link"
+            }
+          >
+            <NavIcon name="profile" />
+            My Profile
           </NavLink>
 
           {isAdmin && (
