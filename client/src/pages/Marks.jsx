@@ -5,6 +5,22 @@ import { downloadCsv } from "../utils/csvExport";
 
 const ISSUED_DATE = new Date().toLocaleDateString();
 
+function isSubjectAssignedToUser(subject, user) {
+  if (!user || user.role !== "faculty") return true;
+  if (!subject) return false;
+
+  const facultyId = subject.faculty?._id || subject.faculty;
+  if (user.profile && facultyId) {
+    return String(facultyId) === String(user.profile);
+  }
+
+  return (
+    Boolean(subject.facultyName) &&
+    Boolean(user.name) &&
+    subject.facultyName.trim().toLowerCase() === user.name.trim().toLowerCase()
+  );
+}
+
 function getErrorMessage(err, fallback) {
   return (
     err?.response?.data?.message ||
@@ -51,7 +67,10 @@ function Marks() {
           api.get("/exams"),
           api.get("/students"),
         ]);
-        const examList = Array.isArray(examsRes.data) ? examsRes.data : [];
+        const rawExamList = Array.isArray(examsRes.data) ? examsRes.data : [];
+        const examList = rawExamList.filter((exam) =>
+          isSubjectAssignedToUser(exam.subject, user)
+        );
         const studentList = Array.isArray(studentsRes.data)
           ? studentsRes.data
           : [];
@@ -72,7 +91,7 @@ function Marks() {
     }
 
     loadMeta();
-  }, [isStudent]);
+  }, [isStudent, user]);
 
   const selectedExam = exams.find((e) => e._id === selectedExamId) || null;
 

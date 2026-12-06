@@ -21,7 +21,9 @@ const EMPTY_FORM = {
 
 function Users() {
   const { user: currentUser } = useAuth();
+  const [activeTab, setActiveTab] = useState("users");
   const [users, setUsers] = useState([]);
+  const [requests, setRequests] = useState([]);
   const [students, setStudents] = useState([]);
   const [facultyList, setFacultyList] = useState([]);
   const [showForm, setShowForm] = useState(false);
@@ -31,6 +33,7 @@ function Users() {
   const [isLoading, setIsLoading] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [deletingId, setDeletingId] = useState("");
+  const [processingRequestId, setProcessingRequestId] = useState("");
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
@@ -39,12 +42,15 @@ function Users() {
       setIsLoading(true);
       setError("");
       try {
-        const [usersRes, studentsRes, facultyRes] = await Promise.all([
-          api.get("/auth/users"),
-          api.get("/students"),
-          api.get("/faculty"),
-        ]);
+        const [usersRes, requestsRes, studentsRes, facultyRes] =
+          await Promise.all([
+            api.get("/auth/users"),
+            api.get("/auth/requests"),
+            api.get("/students"),
+            api.get("/faculty"),
+          ]);
         setUsers(Array.isArray(usersRes.data) ? usersRes.data : []);
+        setRequests(Array.isArray(requestsRes.data) ? requestsRes.data : []);
         setStudents(Array.isArray(studentsRes.data) ? studentsRes.data : []);
         setFacultyList(Array.isArray(facultyRes.data) ? facultyRes.data : []);
       } catch (err) {
@@ -133,11 +139,73 @@ function Users() {
     try {
       await api.delete(`/auth/users/${targetUser._id}`);
       setUsers((prev) => prev.filter((u) => u._id !== targetUser._id));
+      setRequests((prev) => prev.filter((u) => u._id !== targetUser._id));
+      window.dispatchEvent(new Event("campus360:requests-updated"));
       setSuccess("User account deleted.");
     } catch (err) {
       setError(getErrorMessage(err, "Failed to delete user."));
     } finally {
       setDeletingId("");
+    }
+  }
+
+  async function handleApproveRequest(reqUser) {
+    const rollNo = reqUser.registration?.rollNo || "N/A";
+    const confirmed = window.confirm(
+      `Approve student registration for ${reqUser.name} (${rollNo})?`
+    );
+    if (!confirmed) return;
+
+    setProcessingRequestId(reqUser._id);
+    setError("");
+    setSuccess("");
+
+    try {
+      const res = await api.put(`/auth/requests/${reqUser._id}/approve`);
+      const updatedUser = res.data?.user;
+      setRequests((prev) => prev.filter((u) => u._id !== reqUser._id));
+      if (updatedUser) {
+        setUsers((prev) =>
+          prev.map((u) => (u._id === updatedUser._id ? updatedUser : u))
+        );
+      }
+      // Refresh students list so newly created student record appears in dropdowns
+      const studentsRes = await api.get("/students");
+      setStudents(Array.isArray(studentsRes.data) ? studentsRes.data : []);
+      window.dispatchEvent(new Event("campus360:requests-updated"));
+      setSuccess(`Approved registration for ${reqUser.name}.`);
+    } catch (err) {
+      setError(getErrorMessage(err, "Failed to approve registration."));
+    } finally {
+      setProcessingRequestId("");
+    }
+  }
+
+  async function handleRejectRequest(reqUser) {
+    const confirmed = window.confirm(
+      `Reject student registration for ${reqUser.name} (${reqUser.email})?`
+    );
+    if (!confirmed) return;
+
+    setProcessingRequestId(reqUser._id);
+    setError("");
+    setSuccess("");
+
+    try {
+      const res = await api.put(`/auth/requests/${reqUser._id}/reject`);
+      const updatedUser = res.data?.user;
+      setRequests((prev) => prev.filter((u) => u._id !== reqUser._id));
+      if (updatedUser) {
+        setUsers((prev) =>
+          prev.map((u) => (u._id === updatedUser._id ? updatedUser : u))
+        );
+      }
+      window.dispatchEvent(new Event("campus360:requests-updated"));
+      setSuccess(`Rejected registration for ${reqUser.name}.`);
+    } catch (err) {
+      setError(getErrorMessage(err, "Failed to reject registration."));
+    } finally {
+      setProcessingRequestId("");
     }
   }
 
@@ -171,8 +239,32 @@ function Users() {
         <div className="alert alert-info">Creating user account...</div>
       )}
       {deletingId && <div className="alert alert-info">Deleting user...</div>}
+      {processingRequestId && (
+        <div className="alert alert-info">Updating registration request...</div>
+      )}
       {error && <div className="alert alert-error">{error}</div>}
       {success && <div className="alert alert-success">{success}</div>}
+
+      <div className="tab-bar" role="tablist" aria-label="User management views">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "users"}
+          className={activeTab === "users" ? "tab-btn active" : "tab-btn"}
+          onClick={() => setActiveTab("users")}
+        >
+          All users ({users.length})
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "requests"}
+          className={activeTab === "requests" ? "tab-btn active" : "tab-btn"}
+          onClick={() => setActiveTab("requests")}
+        >
+          Pending requests ({requests.length})
+        </button>
+      </div>
 
       {showForm && (
         <form
@@ -338,71 +430,152 @@ function Users() {
         </form>
       )}
 
-      <section className="sheet">
-        <div className="table-toolbar">
-          <h2>Registered accounts ({users.length})</h2>
-        </div>
-
-        {users.length === 0 ? (
-          <p className="empty-state">No user accounts found.</p>
-        ) : (
-          <div className="table-wrapper">
-            <table className="ledger-table">
-              <thead>
-                <tr>
-                  <th>Name</th>
-                  <th>Email</th>
-                  <th>Role</th>
-                  <th className="col-mono">Linked profile</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {users.map((u) => {
-                  const isSelf = currentUser?._id === u._id;
-                  const isDeleting = deletingId === u._id;
-                  return (
-                    <tr key={u._id}>
-                      <td>{u.name}</td>
-                      <td>{u.email}</td>
-                      <td>
-                        <span
-                          className={`badge ${
-                            u.role === "admin"
-                              ? "tone-violet"
-                              : u.role === "faculty"
-                                ? "tone-teal"
-                                : "tone-sky"
-                          }`}
-                        >
-                          {u.role}
-                        </span>
-                      </td>
-                      <td className="col-mono">
-                        {u.profile ? String(u.profile) : "—"}
-                      </td>
-                      <td>
-                        <button
-                          type="button"
-                          className="btn btn-small btn-danger"
-                          onClick={() => handleDelete(u)}
-                          disabled={isSelf || isDeleting}
-                        >
-                          {isSelf
-                            ? "Current session"
-                            : isDeleting
-                              ? "Deleting..."
-                              : "Delete"}
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+      {activeTab === "requests" ? (
+        <section className="sheet">
+          <div className="table-toolbar">
+            <h2>Pending student requests ({requests.length})</h2>
           </div>
-        )}
-      </section>
+
+          {requests.length === 0 ? (
+            <p className="empty-state">
+              No pending student registration requests right now.
+            </p>
+          ) : (
+            <div className="table-wrapper">
+              <table className="ledger-table">
+                <thead>
+                  <tr>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th className="col-mono">Roll no</th>
+                    <th>Department</th>
+                    <th className="col-num">Sem</th>
+                    <th className="col-mono">Phone</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {requests.map((reqUser) => {
+                    const isBusy = processingRequestId === reqUser._id;
+                    const reg = reqUser.registration || {};
+                    return (
+                      <tr key={reqUser._id}>
+                        <td>{reqUser.name}</td>
+                        <td>{reqUser.email}</td>
+                        <td className="col-mono">{reg.rollNo || "—"}</td>
+                        <td>{reg.department || "—"}</td>
+                        <td className="col-num">{reg.semester || "—"}</td>
+                        <td className="col-mono">{reg.phone || "—"}</td>
+                        <td>
+                          <div className="actions-cell">
+                            <button
+                              type="button"
+                              className="btn btn-small btn-primary"
+                              onClick={() => handleApproveRequest(reqUser)}
+                              disabled={isBusy}
+                            >
+                              Approve
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-small btn-danger"
+                              onClick={() => handleRejectRequest(reqUser)}
+                              disabled={isBusy}
+                            >
+                              Reject
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      ) : (
+        <section className="sheet">
+          <div className="table-toolbar">
+            <h2>Registered accounts ({users.length})</h2>
+          </div>
+
+          {users.length === 0 ? (
+            <p className="empty-state">No user accounts found.</p>
+          ) : (
+            <div className="table-wrapper">
+              <table className="ledger-table">
+                <thead>
+                  <tr>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Role</th>
+                    <th>Status</th>
+                    <th className="col-mono">Linked profile</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {users.map((u) => {
+                    const isSelf = currentUser?._id === u._id;
+                    const isDeleting = deletingId === u._id;
+                    const accountStatus = u.status || "approved";
+                    return (
+                      <tr key={u._id}>
+                        <td>{u.name}</td>
+                        <td>{u.email}</td>
+                        <td>
+                          <span
+                            className={`badge ${
+                              u.role === "admin"
+                                ? "tone-violet"
+                                : u.role === "faculty"
+                                  ? "tone-teal"
+                                  : "tone-sky"
+                            }`}
+                          >
+                            {u.role}
+                          </span>
+                        </td>
+                        <td>
+                          <span
+                            className={`badge ${
+                              accountStatus === "approved"
+                                ? "badge-success"
+                                : accountStatus === "pending"
+                                  ? "badge-warning"
+                                  : "badge-danger"
+                            }`}
+                          >
+                            {accountStatus}
+                          </span>
+                        </td>
+                        <td className="col-mono">
+                          {u.profile ? String(u.profile) : "—"}
+                        </td>
+                        <td>
+                          <button
+                            type="button"
+                            className="btn btn-small btn-danger"
+                            onClick={() => handleDelete(u)}
+                            disabled={isSelf || isDeleting}
+                          >
+                            {isSelf
+                              ? "Current session"
+                              : isDeleting
+                                ? "Deleting..."
+                                : "Delete"}
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      )}
     </div>
   );
 }

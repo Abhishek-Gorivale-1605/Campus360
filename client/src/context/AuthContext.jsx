@@ -80,15 +80,9 @@ export function AuthProvider({ children }) {
   }
 
   async function registerStudent(payload) {
+    // Student self-registration creates a pending account and returns a message only
     const res = await api.post("/auth/register", payload);
-    const nextToken = res.data.token;
-    const nextUser = res.data.user;
-
-    localStorage.setItem(TOKEN_KEY, nextToken);
-    localStorage.setItem(USER_KEY, JSON.stringify(nextUser));
-    setToken(nextToken);
-    setUser(nextUser);
-    return nextUser;
+    return res.data;
   }
 
   function logout() {

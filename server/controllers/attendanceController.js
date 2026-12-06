@@ -2,6 +2,7 @@ const mongoose = require("mongoose");
 const Attendance = require("../models/Attendance");
 const Student = require("../models/Student");
 const Subject = require("../models/Subject");
+const { isFacultyAssignedToSubject } = require("../middleware/auth");
 
 // Minimum attendance percentage required before flagging as low attendance
 const LOW_ATTENDANCE_THRESHOLD = 75;
@@ -28,7 +29,7 @@ function handleAttendanceError(res, err) {
 // POST /api/attendance - Create or update attendance for a subject and date
 const markAttendance = async (req, res) => {
   try {
-    const { subject, date, records, markedBy } = req.body || {};
+    const { subject, date, records } = req.body || {};
 
     if (!subject || !mongoose.Types.ObjectId.isValid(subject)) {
       return res.status(400).json({ message: "Valid subject ID is required" });
@@ -51,6 +52,12 @@ const markAttendance = async (req, res) => {
       return res.status(404).json({ message: "Subject not found" });
     }
 
+    if (!isFacultyAssignedToSubject(req.user, subjectDoc)) {
+      return res.status(403).json({
+        message: "Forbidden: you can only mark attendance for your own subjects",
+      });
+    }
+
     // Ensure no duplicate student entries in the same attendance sheet
     const seenStudents = new Set();
     for (const item of records) {
@@ -68,13 +75,14 @@ const markAttendance = async (req, res) => {
 
     const existing = await Attendance.findOne({ subject, date });
 
+    // Always set markedBy from authenticated user, ignoring any client value
     const saved = await Attendance.findOneAndUpdate(
       { subject, date },
       {
         subject,
         date,
         records,
-        markedBy: markedBy !== undefined ? String(markedBy).trim() : "",
+        markedBy: req.user.name,
       },
       { upsert: true, returnDocument: "after", runValidators: true }
     )
@@ -96,6 +104,18 @@ const getAttendance = async (req, res) => {
       if (!mongoose.Types.ObjectId.isValid(req.query.subject)) {
         return res.status(400).json({ message: "Invalid subject ID filter" });
       }
+      if (req.user.role === "faculty") {
+        const subjectDoc = await Subject.findById(req.query.subject);
+        if (!subjectDoc) {
+          return res.status(404).json({ message: "Subject not found" });
+        }
+        if (!isFacultyAssignedToSubject(req.user, subjectDoc)) {
+          return res.status(403).json({
+            message:
+              "Forbidden: you can only view attendance for your own subjects",
+          });
+        }
+      }
       filter.subject = req.query.subject;
     }
 
@@ -108,10 +128,19 @@ const getAttendance = async (req, res) => {
       filter.date = req.query.date;
     }
 
-    const docs = await Attendance.find(filter)
-      .populate("subject", "name code department semester")
+    let docs = await Attendance.find(filter)
+      .populate(
+        "subject",
+        "name code department semester faculty facultyName"
+      )
       .populate("records.student", "name rollNo department semester")
       .sort({ date: -1, createdAt: -1 });
+
+    if (req.user.role === "faculty" && !req.query.subject) {
+      docs = docs.filter((doc) =>
+        isFacultyAssignedToSubject(req.user, doc.subject)
+      );
+    }
 
     return res.status(200).json(docs);
   } catch (err) {
@@ -207,10 +236,16 @@ const getSubjectSummary = async (req, res) => {
     }
 
     const subjectDoc = await Subject.findById(subject).select(
-      "name code department semester"
+      "name code department semester faculty facultyName"
     );
     if (!subjectDoc) {
       return res.status(404).json({ message: "Subject not found" });
+    }
+
+    if (!isFacultyAssignedToSubject(req.user, subjectDoc)) {
+      return res.status(403).json({
+        message: "Forbidden: you can only view summary for your own subjects",
+      });
     }
 
     const docs = await Attendance.find({ subject }).populate(

@@ -2,6 +2,7 @@ const mongoose = require("mongoose");
 const Marks = require("../models/Marks");
 const Exam = require("../models/Exam");
 const Student = require("../models/Student");
+const { isFacultyAssignedToSubject } = require("../middleware/auth");
 
 // Default percentage-based grading scale (easy to adjust here)
 const GRADE_SCALE = [
@@ -41,6 +42,7 @@ function formatMarksResult(doc) {
     exam: doc.exam,
     student: doc.student,
     marksObtained: doc.marksObtained,
+    markedBy: doc.markedBy || "",
     maxMarks,
     passMarks,
     percentage,
@@ -93,7 +95,10 @@ const saveMarks = async (req, res) => {
     }
 
     const [examDoc, studentDoc] = await Promise.all([
-      Exam.findById(exam),
+      Exam.findById(exam).populate(
+        "subject",
+        "name code department semester faculty facultyName"
+      ),
       Student.findById(student),
     ]);
 
@@ -104,6 +109,12 @@ const saveMarks = async (req, res) => {
       return res.status(404).json({ message: "Student not found" });
     }
 
+    if (!isFacultyAssignedToSubject(req.user, examDoc.subject)) {
+      return res.status(403).json({
+        message: "Forbidden: you can only enter marks for your own subjects",
+      });
+    }
+
     if (numericMarks < 0 || numericMarks > examDoc.maxMarks) {
       return res.status(400).json({
         message: `Marks obtained must be between 0 and ${examDoc.maxMarks}`,
@@ -112,9 +123,10 @@ const saveMarks = async (req, res) => {
 
     const existing = await Marks.findOne({ exam, student });
 
+    // Always set markedBy from authenticated user, ignoring any client value
     const saved = await Marks.findOneAndUpdate(
       { exam, student },
-      { exam, student, marksObtained: numericMarks },
+      { exam, student, marksObtained: numericMarks, markedBy: req.user.name },
       { upsert: true, returnDocument: "after", runValidators: true }
     )
       .populate({
@@ -141,20 +153,40 @@ const getMarks = async (req, res) => {
       if (!mongoose.Types.ObjectId.isValid(req.query.exam)) {
         return res.status(400).json({ message: "Invalid exam ID filter" });
       }
+      if (req.user.role === "faculty") {
+        const examDoc = await Exam.findById(req.query.exam).populate(
+          "subject",
+          "name code department semester faculty facultyName"
+        );
+        if (!examDoc) {
+          return res.status(404).json({ message: "Exam not found" });
+        }
+        if (!isFacultyAssignedToSubject(req.user, examDoc.subject)) {
+          return res.status(403).json({
+            message: "Forbidden: you can only view marks for your own subjects",
+          });
+        }
+      }
       filter.exam = req.query.exam;
     }
 
-    const docs = await Marks.find(filter)
+    let docs = await Marks.find(filter)
       .populate({
         path: "exam",
         select: "title date startTime maxMarks passMarks subject",
         populate: {
           path: "subject",
-          select: "name code department semester credits",
+          select: "name code department semester credits faculty facultyName",
         },
       })
       .populate("student", "name rollNo department semester")
       .sort({ createdAt: -1 });
+
+    if (req.user.role === "faculty" && !req.query.exam) {
+      docs = docs.filter((doc) =>
+        isFacultyAssignedToSubject(req.user, doc.exam?.subject)
+      );
+    }
 
     return res.status(200).json(docs.map(formatMarksResult));
   } catch (err) {

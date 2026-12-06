@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
+import api from "../api/axios";
 import { useAuth } from "../context/AuthContext";
 
 function NavIcon({ name }) {
@@ -106,6 +107,38 @@ function Navbar() {
   const { user, isAuthenticated, logout } = useAuth();
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [pendingCount, setPendingCount] = useState(0);
+
+  const canViewStudents = user?.role === "admin" || user?.role === "faculty";
+  const isAdmin = user?.role === "admin";
+
+  useEffect(() => {
+    if (!isAuthenticated || !isAdmin) return undefined;
+    let cancelled = false;
+
+    async function loadPendingCount() {
+      try {
+        const res = await api.get("/auth/requests");
+        if (!cancelled) {
+          setPendingCount(Array.isArray(res.data) ? res.data.length : 0);
+        }
+      } catch {
+        if (!cancelled) {
+          setPendingCount(0);
+        }
+      }
+    }
+
+    loadPendingCount();
+    window.addEventListener("campus360:requests-updated", loadPendingCount);
+    return () => {
+      cancelled = true;
+      window.removeEventListener(
+        "campus360:requests-updated",
+        loadPendingCount
+      );
+    };
+  }, [isAuthenticated, isAdmin]);
 
   if (!isAuthenticated) {
     return null;
@@ -120,9 +153,6 @@ function Navbar() {
   function closeMenu() {
     setMenuOpen(false);
   }
-
-  const canViewStudents = user?.role === "admin" || user?.role === "faculty";
-  const isAdmin = user?.role === "admin";
 
   return (
     <aside className="sidebar">
@@ -281,7 +311,15 @@ function Navbar() {
                 }
               >
                 <NavIcon name="users" />
-                Users
+                <span>Users</span>
+                {pendingCount > 0 && (
+                  <span
+                    className="nav-badge"
+                    aria-label={`${pendingCount} pending registration requests`}
+                  >
+                    {pendingCount}
+                  </span>
+                )}
               </NavLink>
             </>
           )}

@@ -264,6 +264,22 @@ textarea:focus-visible {
   opacity: 1;
 }
 
+.nav-badge {
+  margin-left: auto;
+  min-width: 1.3rem;
+  height: 1.3rem;
+  padding: 0 0.4rem;
+  border-radius: 999px;
+  background-color: #f59e0b;
+  color: #0f172a;
+  font-size: 0.72rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
 .sidebar-footer {
   padding: 0.9rem 1rem;
   border-top: 1px solid rgba(255, 255, 255, 0.14);
@@ -462,6 +478,13 @@ textarea:focus-visible {
   color: var(--status-pass-ink);
   border-color: var(--status-pass-border);
   border-left-color: var(--status-pass-ink);
+}
+
+.alert-warning {
+  background-color: var(--tone-amber-bg);
+  color: var(--tone-amber-ink);
+  border-color: #fde68a;
+  border-left-color: var(--tone-amber-ink);
 }
 
 /* ==========================================================================
@@ -823,6 +846,12 @@ textarea:focus-visible {
   background-color: var(--status-danger-bg);
   color: var(--status-danger-ink);
   border-color: var(--status-danger-border);
+}
+
+.badge-warning {
+  background-color: var(--tone-amber-bg);
+  color: var(--tone-amber-ink);
+  border-color: #fde68a;
 }
 
 .row-low-attendance,

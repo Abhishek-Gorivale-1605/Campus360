@@ -17,6 +17,11 @@ const marksSchema = new mongoose.Schema(
       required: [true, "Marks obtained are required"],
       min: [0, "Marks obtained cannot be negative"],
     },
+    markedBy: {
+      type: String,
+      trim: true,
+      default: "",
+    },
   },
   { timestamps: true }
 );

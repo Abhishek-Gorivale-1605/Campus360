@@ -12,6 +12,22 @@ function getErrorMessage(err, fallback) {
   );
 }
 
+function isSubjectAssignedToUser(subject, user) {
+  if (!user || user.role !== "faculty") return true;
+  if (!subject) return false;
+
+  const facultyId = subject.faculty?._id || subject.faculty;
+  if (user.profile && facultyId) {
+    return String(facultyId) === String(user.profile);
+  }
+
+  return (
+    Boolean(subject.facultyName) &&
+    Boolean(user.name) &&
+    subject.facultyName.trim().toLowerCase() === user.name.trim().toLowerCase()
+  );
+}
+
 function getTodayDateString() {
   const now = new Date();
   const year = now.getFullYear();
@@ -60,9 +76,12 @@ function Attendance() {
           api.get("/subjects"),
           api.get("/students"),
         ]);
-        const subjectList = Array.isArray(subjectsRes.data)
+        const rawSubjectList = Array.isArray(subjectsRes.data)
           ? subjectsRes.data
           : [];
+        const subjectList = rawSubjectList.filter((subj) =>
+          isSubjectAssignedToUser(subj, user)
+        );
         const studentList = Array.isArray(studentsRes.data)
           ? studentsRes.data
           : [];
@@ -71,8 +90,8 @@ function Attendance() {
 
         if (subjectList.length > 0) {
           setSelectedSubjectId(subjectList[0]._id);
-          setMarkedBy(subjectList[0].facultyName || "");
         }
+        setMarkedBy(user?.name || "");
         if (studentList.length > 0) {
           setSelectedStudentId(studentList[0]._id);
         }
@@ -84,7 +103,7 @@ function Attendance() {
     }
 
     loadInitialData();
-  }, [isStudent]);
+  }, [isStudent, user]);
 
   const selectedSubject =
     subjects.find((s) => s._id === selectedSubjectId) || null;
@@ -137,10 +156,10 @@ function Attendance() {
             }
           }
           setIsEditingExisting(true);
-          setMarkedBy(existingSheet.markedBy || subjectObj?.facultyName || "");
+          setMarkedBy(existingSheet.markedBy || user?.name || "");
         } else {
           setIsEditingExisting(false);
-          setMarkedBy(subjectObj?.facultyName || "");
+          setMarkedBy(user?.name || "");
         }
 
         setAttendanceMap(nextMap);
@@ -160,7 +179,7 @@ function Attendance() {
     return () => {
       cancelled = true;
     };
-  }, [selectedSubjectId, date, subjects, students]);
+  }, [selectedSubjectId, date, subjects, students, user?.name]);
 
   useEffect(() => {
     if (!selectedStudentId) return;
@@ -238,9 +257,9 @@ function Attendance() {
         subject: selectedSubjectId,
         date,
         records,
-        markedBy: markedBy.trim(),
       });
 
+      setMarkedBy(user?.name || markedBy);
       setIsEditingExisting(true);
       setSuccess("Attendance saved.");
 
@@ -394,13 +413,13 @@ function Attendance() {
             </div>
 
             <div className="form-group">
-              <label htmlFor="att-markedby">Marked by</label>
+              <label htmlFor="att-markedby">Marked by (signed-in user)</label>
               <input
                 id="att-markedby"
                 type="text"
-                value={markedBy}
-                onChange={(e) => setMarkedBy(e.target.value)}
-                placeholder="e.g. Dr. Meera Nair"
+                value={markedBy || user?.name || ""}
+                readOnly
+                title="Recorded automatically from your signed-in account"
               />
             </div>
           </div>
